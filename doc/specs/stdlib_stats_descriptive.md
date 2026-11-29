@@ -67,7 +67,7 @@ Returns the covariance of the elements of `array` along dimension `dim` if the c
 For one array, the covariance is defined as:
 
 ```
- cov(array) = 1/(n-1) sum_i (array(i) - mean(array)) * (array(i) - mean(array))
+ cov(array) = 1/(n-1) sum_i abs(array(i) - mean(array))**2
 ```
 
 where `n` is the number of elements.
