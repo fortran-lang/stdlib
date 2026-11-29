@@ -10,11 +10,13 @@ module stdlib_spatial
     public :: kabsch_umeyama
 
     interface kabsch_umeyama
-        !! ([Specifications](../page/specs/stdlib_spatial.html#kabsch_umeyama))
+        !! (Specification: :doc:`/specs/stdlib_spatial`)
         !! This interface computes the optimal similarity transform (Kabsch–Umeyama):
-        !! \[
+        !!
+        !! .. math::
+        !!
         !!      P \approx c \, R \, Q + t
-        !! \]
+        !!
         !! The transformation minimizes the RMSD between corresponding columns
         !! of P and Q, optionally using weights and with optional scaling.
         #:for k, t, s in (KINDS_TYPES)

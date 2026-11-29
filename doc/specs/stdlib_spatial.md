@@ -1,25 +1,27 @@
----
-title: spatial
----
+# `stdlib_spatial`
 
-# The `stdlib_spatial` module
+```{contents}
+:local:
+:depth: 2
+```
+
+## Introduction
 
 This module provides implementations of algorithms for spatial data processing.
 
-[TOC]
+### `kabsch_umeyama` - Finding optimal rotation matrix
 
-## `kabsch_umeyama` - Finding optimal rotation matrix
-
-### Status
+#### Status
 
 Experimental
 
-### Description
+#### Description
 
 Compute the optimal similarity transform (Kabsch–Umeyama):
-\[
+
+$$
     P \approx c \, R \, Q + t
-\]
+$$
 where:
 
 - R is an orthogonal rotation matrix,
@@ -30,11 +32,11 @@ The transformation minimizes the root-mean-square deviation (RMSD) between corre
 of P and Q, optionally using weights and with optional scaling.
 The implementation is based on the algorithm described here: [Aligning point patterns with Kabsch–Umeyama algorithm](https://zpl.fi/aligning-point-patterns-with-kabsch-umeyama-algorithm)
 
-### Syntax
+#### Syntax
 
-`call ` [[stdlib_spatial(module):kabsch_umeyama(interface)]] `(P, Q, R, t, c, rmsd [, W, scale])`
+`call ` {f:iface}`kabsch_umeyama` `(P, Q, R, t, c, rmsd [, W, scale])`
 
-### Arguments
+#### Arguments
 
 `P`: Shall be a `real` or `complex` rank-2 array. It is an `intent(in)` argument.
 
@@ -52,8 +54,8 @@ The implementation is based on the algorithm described here: [Aligning point pat
 
 `scale` (optional): Shall be a logical type. It is an `intent(in)` argument. By default, `scale = .true.`.
 
-### Example
+#### Example
 
-```fortran
-{!example/spatial/example_kabsch_umeyama.f90!}
+```{literalinclude} ../../example/spatial/example_kabsch_umeyama.f90
+:language: fortran
 ```
