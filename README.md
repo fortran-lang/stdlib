@@ -91,7 +91,7 @@ Name | Version | Platform | Architecture
 GCC Fortran | 10, 11, 12, 13, 14 | Ubuntu 24.04.3 LTS | x86_64
 GCC Fortran | 11, 12, 13, 14, 15 | macOS 14.8.2 (23J126) | Arm64
 GCC Fortran (MSYS) | 13 | Windows Server 2022 (10.0.20348 Build 1547) | x86_64
-GCC Fortran (MinGW) | 13 | Windows Server 2022 (10.0.20348 Build 1547) | x86_64
+GCC Fortran (UCRT64) | 13 | Windows Server 2022 (10.0.20348 Build 1547) | x86_64
 Intel oneAPI LLVM | 2024.1 | Ubuntu 24.04.3 LTS | x86_64
 Intel oneAPI classic | 2021.10 | Ubuntu 22.04.5 LTS | x86_64
 [Flang LLVM](https://flang.llvm.org/docs/) | 22 | Ubuntu 24.04.3 LTS | x86_64
@@ -108,6 +108,7 @@ A list of tested compilers which are currently not working and the respective is
 Name | Version | Platform | Architecture | Status
 --- | --- | --- | --- | ---
 GCC Fortran | <9 | any | any | [#296](https://github.com/fortran-lang/stdlib/issues/296), [#430](https://github.com/fortran-lang/stdlib/pull/430)
+GCC Fortran (MinGW) | 13 | Windows Server 2022 (10.0.20348 Build 1547) | x86_64 | deprecated 
 NVIDIA HPC SDK | 20.7, 20.9, 20.11 | Manjaro Linux 20 | x86_64 | [#107](https://github.com/fortran-lang/stdlib/issues/107)
 NAG | 7.0 | RHEL | x86_64 | [#108](https://github.com/fortran-lang/stdlib/issues/108)
 Intel Parallel Studio XE | 16, 17, 18 | OpenSUSE | x86_64 | failed to compile
@@ -186,6 +187,7 @@ You can build `stdlib` using provided `fpm.toml`:
 
 As `fpm` does not currently support `fypp` natively, `stdlib` now proposes a python script to preprocess and build it.
 This script enables modification of the different `fypp` macros available in `stdlib`. The preprocessed files will be dumped at `<current_folder>/temp/*.f90` or `*.F90`.
+The `temp` folders are cleared at the start of each run, so files from older versions cannot linger. To remove them without preprocessing, run `python config/fypp_deployment.py --clean`.
 
 Make sure to install the dependencies from the `requirement.txt`
 ```sh
@@ -388,9 +390,13 @@ moduledir := $(build_dir)/src/mod_files
 ## Documentation
 
 Documentation is a work in progress (see issue [#4](https://github.com/fortran-lang/stdlib/issues/4)) but already available at [stdlib.fortran-lang.org](https://stdlib.fortran-lang.org).
-This includes API documentation automatically generated from static analysis and markup comments in the source files
-using the [FORD](https://github.com/Fortran-FOSS-programmers/ford/wiki) tool,
-as well as a specification document or ["spec"](https://stdlib.fortran-lang.org/page/specs/index.html) for each proposed feature.
+The published site currently contains the project documentation and specifications,
+and the repository now also contains an experimental Sphinx-based documentation build
+under [`doc/`](./doc/) that can be rendered as a downloadable HTML artifact in CI.
+The Sphinx preview uses MyST Markdown for the existing spec pages and
+[`sphinx-fortran-domain`](https://github.com/fortran-lang/sphinx-fortran-domain)
+for incremental API auto-documentation, while each proposed feature continues to
+have a specification document or ["spec"](./doc/specs/index.md).
 
 Some discussions and prototypes of proposed APIs along with a list of popular open source Fortran projects are available on the
 [wiki](https://github.com/fortran-lang/stdlib/wiki).

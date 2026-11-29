@@ -1,6 +1,30 @@
 ## Unreleased
 
+Changes to the existing modules
+  - Change in module `stdlib_linalg_iterative_solvers`
+    - Fix memory leak in `stdlib_solve_pcg`, `stdlib_solve_bicgstab` and
+      `stdlib_solve_gmres`: the internal preconditioner operator was not
+      deallocated when `M` is not passed. The operator pointer is no longer
+      shared between calls.
+      [#1254](https://github.com/fortran-lang/stdlib/issues/1254)
+  - Change in module `stdlib_hashmaps`
+    - Fix memory leak in `chaining_hashmap_type` `remove`: a map entry was
+      allocated and immediately orphaned on every call.
+  - Preserve rectangular matrix dimensions in `coo2dense` and `csr2dense`.
+    [#1228](https://github.com/fortran-lang/stdlib/issues/1228)
+  - Change in module `stdlib_intrinsics`
+    - Fix inverted MASK inclusion in `stdlib_sum` and `stdlib_sum_kahan`.
+      Update masked Kahan sum and compensation only for selected elements.
+  - Fixed declaration order in external BLAS/LAPACK interfaces for compilation
+    with gfortran under `-std=f2018`
+    [#1210](https://github.com/fortran-lang/stdlib/issues/1210)
+  - Change in module `stdlib_system`
+    - Added `set_environment_variable` and `delete_environment_variable`
+      [#1187](https://github.com/fortran-lang/stdlib/issues/1187)
+
 Changes to the existing build system
+  - Added configuration and CI workflow for automating release notes generation
+    [#984](https://github.com/fortran-lang/stdlib/issues/984)
   - Fixed absolute paths in generated pkg-config file for external BLAS/LAPACK 
     [#1109](https://github.com/fortran-lang/stdlib/issues/1109)
 

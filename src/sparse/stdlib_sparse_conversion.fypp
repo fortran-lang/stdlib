@@ -26,7 +26,7 @@ module stdlib_sparse_conversion
     !! Conversion from dense to coo
     !! Enables extracting the non-zero elements of a dense 2D matrix and
     !! storing those values in a COO format. The coo matrix is (re)allocated on the fly.
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface dense2coo
         #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: dense2coo_${s1}$
@@ -39,7 +39,7 @@ module stdlib_sparse_conversion
     !! Conversion from coo to dense
     !! Enables creating a dense 2D matrix from the non-zero values stored in a COO format
     !! The dense matrix can be allocated on the fly if not pre-allocated by the user.
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface coo2dense
         #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: coo2dense_${s1}$
@@ -52,8 +52,9 @@ module stdlib_sparse_conversion
     !! Conversion from coo to csr
     !! Enables transferring data from a COO matrix to a CSR matrix
     !! under the hypothesis that the COO is already ordered.
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface coo2csr
+        module procedure :: coo2csr_type
         #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: coo2csr_${s1}$
         #:endfor
@@ -65,8 +66,9 @@ module stdlib_sparse_conversion
     !! Conversion from coo to csc
     !! Enables transferring data from a COO matrix to a CSC matrix
     !! under the hypothesis that the COO is already ordered.
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface coo2csc
+        module procedure :: coo2csc_type
         #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: coo2csc_${s1}$
         #:endfor
@@ -78,7 +80,7 @@ module stdlib_sparse_conversion
     !! Conversion from csr to dense
     !! Enables creating a dense 2D matrix from the non-zero values stored in a CSR format
     !! The dense matrix can be allocated on the fly if not pre-allocated by the user.
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface csr2dense
         #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: csr2dense_${s1}$
@@ -91,7 +93,7 @@ module stdlib_sparse_conversion
     !! Conversion from csc to dense
     !! Enables creating a dense 2D matrix from the non-zero values stored in a CSC format
     !! The dense matrix can be allocated on the fly if not pre-allocated by the user.
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface csc2dense
         #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: csc2dense_${s1}$
@@ -104,8 +106,9 @@ module stdlib_sparse_conversion
     !! Conversion from csr to coo
     !! Enables transferring data from a CSR matrix to a COO matrix
     !! under the hypothesis that the CSR is already ordered.
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface csr2coo
+        module procedure :: csr2coo_type
         #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: csr2coo_${s1}$
         #:endfor
@@ -117,7 +120,7 @@ module stdlib_sparse_conversion
     !! Conversion from csr to ell
     !! Enables transferring data from a CSR matrix to a ELL matrix
     !! under the hypothesis that the CSR is already ordered.
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface csr2ell
         #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: csr2ell_${s1}$
@@ -130,7 +133,7 @@ module stdlib_sparse_conversion
     !! Conversion from csr to SELL-C
     !! Enables transferring data from a CSR matrix to a SELL-C matrix
     !! It takes an optional parameter to decide the chunck size 4, 8 or 16
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface csr2sellc
     #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: csr2sellc_${s1}$
@@ -143,8 +146,9 @@ module stdlib_sparse_conversion
     !! Conversion from csc to coo
     !! Enables transferring data from a CSC matrix to a COO matrix
     !! under the hypothesis that the CSC is already ordered.
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface csc2coo
+        module procedure :: csc2coo_type
         #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: csc2coo_${s1}$
         #:endfor
@@ -154,7 +158,7 @@ module stdlib_sparse_conversion
     !! version: experimental
     !!
     !! Extraction of diagonal values
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface diag
     #:for k1, t1, s1 in (KINDS_TYPES)
         module procedure :: dense2diagonal_${s1}$
@@ -169,7 +173,7 @@ module stdlib_sparse_conversion
     !! version: experimental
     !!
     !! Enable creating a sparse matrix from ijv (row,col,data) triplet
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     interface from_ijv
         module procedure :: coo_from_ijv_type
         #:for k1, t1, s1 in (KINDS_TYPES)
@@ -185,6 +189,95 @@ module stdlib_sparse_conversion
     public :: coo2ordered
 
 contains
+
+    subroutine coo2csr_type(COO, CSR, sort_data)
+        type(COO_type), intent(inout) :: COO
+        type(CSR_type), intent(out) :: CSR
+        logical, intent(in), optional :: sort_data
+        integer(ilp) :: i
+
+        if (optval(x=sort_data, default=.false.)) then
+            if (COO%nnz > 0) call sort_coo_unique(COO%index, COO%nnz, COO%nrows, COO%ncols)
+            if (allocated(COO%index)) then
+                if (size(COO%index, 2) /= COO%nnz) COO%index = COO%index(:,1:COO%nnz)
+            end if
+            COO%is_sorted = .true.
+        end if
+
+        CSR%nnz = COO%nnz; CSR%nrows = COO%nrows; CSR%ncols = COO%ncols
+        CSR%storage = COO%storage
+        allocate(CSR%col(CSR%nnz), CSR%rowptr(CSR%nrows+1))
+        if (CSR%nnz > 0) CSR%col = COO%index(2,1:CSR%nnz)
+        CSR%rowptr = 0
+        CSR%rowptr(1) = 1
+        do i = 1, COO%nnz
+            CSR%rowptr(COO%index(1,i)+1) = CSR%rowptr(COO%index(1,i)+1) + 1
+        end do
+        do i = 1, CSR%nrows
+            CSR%rowptr(i+1) = CSR%rowptr(i+1) + CSR%rowptr(i)
+        end do
+    end subroutine
+
+    subroutine coo2csc_type(COO, CSC)
+        type(COO_type), intent(in) :: COO
+        type(CSC_type), intent(out) :: CSC
+        integer(ilp), allocatable :: temp(:,:)
+        integer(ilp) :: i, nnz
+
+        allocate(temp(2,COO%nnz))
+        if (COO%nnz > 0) then
+            temp(1,:) = COO%index(2,1:COO%nnz)
+            temp(2,:) = COO%index(1,1:COO%nnz)
+        end if
+        nnz = COO%nnz
+        call sort_coo_unique(temp, nnz, COO%ncols, COO%nrows)
+
+        CSC%nnz = nnz; CSC%nrows = COO%nrows; CSC%ncols = COO%ncols
+        CSC%storage = COO%storage
+        allocate(CSC%row(nnz), CSC%colptr(CSC%ncols+1))
+        CSC%row = temp(2,1:nnz)
+        CSC%colptr = 0
+        CSC%colptr(1) = 1
+        do i = 1, nnz
+            CSC%colptr(temp(1,i)+1) = CSC%colptr(temp(1,i)+1) + 1
+        end do
+        do i = 1, CSC%ncols
+            CSC%colptr(i+1) = CSC%colptr(i+1) + CSC%colptr(i)
+        end do
+    end subroutine
+
+    subroutine csr2coo_type(CSR, COO)
+        type(CSR_type), intent(in) :: CSR
+        type(COO_type), intent(out) :: COO
+        integer(ilp) :: i, j
+
+        COO%nnz = CSR%nnz; COO%nrows = CSR%nrows; COO%ncols = CSR%ncols
+        COO%storage = CSR%storage
+        allocate(COO%index(2,COO%nnz))
+        do i = 1, CSR%nrows
+            do j = CSR%rowptr(i), CSR%rowptr(i+1)-1
+                COO%index(:,j) = [i, CSR%col(j)]
+            end do
+        end do
+    end subroutine
+
+    subroutine csc2coo_type(CSC, COO)
+        type(CSC_type), intent(in) :: CSC
+        type(COO_type), intent(out) :: COO
+        integer(ilp) :: i, j
+
+        COO%nnz = CSC%nnz; COO%nrows = CSC%nrows; COO%ncols = CSC%ncols
+        COO%storage = CSC%storage
+        allocate(COO%index(2,COO%nnz))
+        do j = 1, CSC%ncols
+            do i = CSC%colptr(j), CSC%colptr(j+1)-1
+                COO%index(:,i) = [CSC%row(i), j]
+            end do
+        end do
+        call sort_coo_unique(COO%index, COO%nnz, COO%nrows, COO%ncols)
+        if (size(COO%index, 2) /= COO%nnz) COO%index = COO%index(:,1:COO%nnz)
+        COO%is_sorted = .true.
+    end subroutine
 
     #:for k1, t1, s1 in (KINDS_TYPES)
     subroutine dense2coo_${s1}$(dense,COO)
@@ -220,7 +313,7 @@ contains
         ${t1}$, allocatable, intent(out) :: dense(:,:)
         integer(ilp) :: idx
 
-        if(.not.allocated(dense)) allocate(dense(COO%nrows,COO%nrows),source=zero_${s1}$)
+        if(.not.allocated(dense)) allocate(dense(COO%nrows,COO%ncols),source=zero_${s1}$)
         do concurrent(idx = 1:COO%nnz)
             dense( COO%index(1,idx) , COO%index(2,idx) ) = COO%data(idx)
         end do
@@ -313,7 +406,7 @@ contains
         ${t1}$, allocatable, intent(out) :: dense(:,:)
         integer(ilp) :: i, j
 
-        if(.not.allocated(dense)) allocate(dense(CSR%nrows,CSR%nrows),source=zero_${s1}$)
+        if(.not.allocated(dense)) allocate(dense(CSR%nrows,CSR%ncols),source=zero_${s1}$)
         if( CSR%storage == sparse_full) then
             do i = 1, CSR%nrows
                 do j = CSR%rowptr(i), CSR%rowptr(i+1)-1
@@ -445,7 +538,7 @@ contains
 
     #:for k1, t1, s1 in (KINDS_TYPES)
     subroutine csr2sellc_${s1}$(CSR,SELLC,chunk)
-        !! csr2sellc: This function enables transfering data from a CSR matrix to a SELL-C matrix
+        !! Transfer data from a CSR matrix to a SELL-C matrix.
         !! This algorithm was gracefully provided by Ivan Privec and adapted by Jose Alves
         type(CSR_${s1}$_type), intent(in)    :: CSR
         type(SELLC_${s1}$_type), intent(out) :: SELLC
@@ -658,7 +751,7 @@ contains
     !! version: experimental
     !!
     !! Transform COO matrix to canonical form with ordered and unique entries
-    !! [Specifications](../page/specs/stdlib_sparse.html#sparse_conversion)
+    !! Specifications: :doc:`/specs/stdlib_sparse`
     subroutine coo2ordered(COO,sort_data)
         class(COO_type), intent(inout) :: COO
         logical, intent(in), optional :: sort_data
