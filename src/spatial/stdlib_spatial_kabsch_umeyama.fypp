@@ -35,9 +35,6 @@ contains
         real(${k}$) :: sum_w, variance_p
         real(${k}$), allocatable :: S(:)
         ${t}$ :: temp
-        #:if t.startswith('complex')
-        real(${k}$) :: rtemp
-        #:endif
         logical :: scale_
         #:if t.startswith('real')
         logical :: reflect_
@@ -64,17 +61,17 @@ contains
         end if
         !> leave opportunity for future discussion on how to add spmd reduction needed here to reduce sum_w before division
 
+        if(sum_w<=zero_${k}$) call error_stop("Invalid weights: sum of weights must be positive")
         sum_w = one_${k}$ / sum_w
-        if(sum_w<zero_${k}$) call error_stop("Invalid weights: sum of weights must be positive")
 
         allocate(c_P(d), c_Q(d), tmp_N(N), source=zero_${s}$)
 
         ! Compute centroids of P and Q
         if(present(W)) then
-            do i = 1, d
-                tmp_N(:) = W(:) * P(i,:)
+            do concurrent (i = 1:d)
+                tmp_N = W * P(i, :)
                 c_P(i) = stdlib_sum_kahan(tmp_N)
-                tmp_N(:) = W(:) * Q(i,:)
+                tmp_N = W * Q(i, :)
                 c_Q(i) = stdlib_sum_kahan(tmp_N)
             end do
         else
@@ -91,9 +88,9 @@ contains
         if (present(W)) then
             ! Calculate the weighted variance by the formula (1/sum(w))*sum(w_i*(P_i - c_P)^2)
             do point = 1, N
-                tmp_d1 = P(:, point) - c_P(:)
+                tmp_d1 = P(:, point) - c_P
                 tmp_N(point) = W(point) * stdlib_dot_product_kahan(tmp_d1, tmp_d1)
-                tmp_d2 = Q(:, point) - c_Q(:)
+                tmp_d2 = Q(:, point) - c_Q
 
                 #:if t.startswith('complex')
                 call gerc(d, d, cmplx(W(point), kind=${k}$), tmp_d1, 1, tmp_d2, 1, covariance, d)
@@ -105,9 +102,9 @@ contains
         else
             ! Calculate variance by the formula (1/n)*sum(P_i - c_P)^2
             do point = 1, N
-                tmp_d1 = P(:, point) - c_P(:)
+                tmp_d1 = P(:, point) - c_P
                 tmp_N(point) = stdlib_dot_product_kahan(tmp_d1, tmp_d1)
-                tmp_d2 = Q(:, point) - c_Q(:)
+                tmp_d2 = Q(:, point) - c_Q
 
                 #:if t.startswith('complex')
                 call gerc(d, d, one_${s}$, tmp_d1, 1, tmp_d2, 1, covariance, d)
@@ -165,12 +162,7 @@ contains
             call gemv(trans='N', m=d, n=d, alpha=c, A=R, lda=d, x=Q(:, point), incx=1, beta=one_${s}$, y=vec, incy=1)
             vec = vec - P(:,point)
             temp = stdlib_dot_product_kahan(vec,vec)
-            #:if t.startswith('complex')
-            rtemp = real(temp, kind=${k}$)
-            call kahan_kernel(rtemp, rmsd, rmsd_err)
-            #:else
-            call kahan_kernel(temp, rmsd, rmsd_err)
-            #:endif
+            call kahan_kernel(real(temp, kind=${k}$), rmsd, rmsd_err)
         end do
         rmsd = sqrt(rmsd * sum_w)
     end subroutine
