@@ -32,7 +32,7 @@ contains
         ! Internal variables.
         integer :: i, point, d, N
         ${t}$, allocatable :: covariance(:,:), U(:,:), Vt(:,:), vec(:), tmp_N(:), tmp_d1(:), tmp_d2(:), c_P(:), c_Q(:)
-        real(${k}$) :: sum_w, variance_p
+        real(${k}$) :: sum_w, variance_q
         real(${k}$), allocatable :: S(:)
         ${t}$ :: temp
         logical :: scale_
@@ -81,16 +81,16 @@ contains
         c_P = c_P * sum_w
         c_Q = c_Q * sum_w
 
-        ! Compute covariance matrix H = (P - c_P) * (Q - c_Q)^T and variance of P
+        ! Compute covariance matrix H = (P - c_P) * (Q - c_Q)^T and variance of Q
         allocate(covariance(d,d),tmp_d1(d), tmp_d2(d), source=zero_${s}$)
-        variance_p = zero_${k}$
+        variance_q = zero_${k}$
 
         if (present(W)) then
-            ! Calculate the weighted variance by the formula (1/sum(w))*sum(w_i*(P_i - c_P)^2)
+            ! Calculate the weighted variance by the formula (1/sum(w))*sum(w_i*(Q_i - c_Q)^2)
             do point = 1, N
                 tmp_d1 = P(:, point) - c_P
-                tmp_N(point) = W(point) * stdlib_dot_product_kahan(tmp_d1, tmp_d1)
                 tmp_d2 = Q(:, point) - c_Q
+                tmp_N(point) = W(point) * stdlib_dot_product_kahan(tmp_d2, tmp_d2)
 
                 #:if t.startswith('complex')
                 call gerc(d, d, cmplx(W(point), kind=${k}$), tmp_d1, 1, tmp_d2, 1, covariance, d)
@@ -98,13 +98,13 @@ contains
                 call ger(d, d, W(point), tmp_d1, 1, tmp_d2, 1, covariance, d)
                 #:endif
             end do
-            variance_p = stdlib_sum_kahan(tmp_N)
+            variance_q = stdlib_sum_kahan(tmp_N)
         else
-            ! Calculate variance by the formula (1/n)*sum(P_i - c_P)^2
+            ! Calculate variance by the formula (1/n)*sum(Q_i - c_Q)^2
             do point = 1, N
                 tmp_d1 = P(:, point) - c_P
-                tmp_N(point) = stdlib_dot_product_kahan(tmp_d1, tmp_d1)
                 tmp_d2 = Q(:, point) - c_Q
+                tmp_N(point) = stdlib_dot_product_kahan(tmp_d2, tmp_d2)
 
                 #:if t.startswith('complex')
                 call gerc(d, d, one_${s}$, tmp_d1, 1, tmp_d2, 1, covariance, d)
@@ -112,11 +112,11 @@ contains
                 call ger(d, d, one_${s}$, tmp_d1, 1, tmp_d2, 1, covariance, d)
                 #:endif
             end do
-            variance_p = stdlib_sum_kahan(tmp_N)
+            variance_q = stdlib_sum_kahan(tmp_N)
         end if
 
         covariance = covariance * sum_w
-        variance_p = variance_p * sum_w
+        variance_q = variance_q * sum_w
 
         allocate(U(d,d), Vt(d,d), source=zero_${s}$)
         allocate(S(d), source=zero_${k}$)
@@ -145,7 +145,7 @@ contains
             #:else
             c = sum(S(1:d))
             #:endif
-            c = variance_p / c
+            c = c / variance_q
         end if
 
         ! Translation vector t = c_P - c*R*c_Q
