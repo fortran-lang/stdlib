@@ -162,6 +162,7 @@ contains
             call gemv(trans='N', m=d, n=d, alpha=c, A=R, lda=d, x=Q(:, point), incx=1, beta=one_${s}$, y=vec, incy=1)
             vec = vec - P(:,point)
             temp = stdlib_dot_product_kahan(vec,vec)
+            if (present(W)) temp = W(point) * temp
             call kahan_kernel(real(temp, kind=${k}$), rmsd, rmsd_err)
         end do
         rmsd = sqrt(rmsd * sum_w)
