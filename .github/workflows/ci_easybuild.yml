@@ -1,0 +1,169 @@
+name: EasyBuild recipe
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to package, without the leading v
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # These are exact toolchains available in EasyBuild.
+        include:
+          - {toolchain: GCC, toolchain_version: '11.4.0', blas_backend: builtin, gcccore_version: '11.4.0'}
+          - {toolchain: GCC, toolchain_version: '12.3.0', blas_backend: builtin, gcccore_version: '12.3.0'}
+          - {toolchain: GCC, toolchain_version: '13.2.0', blas_backend: builtin, gcccore_version: '13.2.0'}
+          - {toolchain: GCC, toolchain_version: '14.2.0', blas_backend: builtin, gcccore_version: '14.2.0'}
+          - {toolchain: GCC, toolchain_version: '15.2.0', blas_backend: builtin, gcccore_version: '15.2.0'}
+          - {toolchain: intel, toolchain_version: '2024a', blas_backend: mkl, gcccore_version: '13.3.0', cmake_version: '3.29.3', ninja_version: '1.12.1', fypp_version: '3.2', fypp_toolchain_version: '13.2.0'}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Check out EasyBuild easyconfigs
+        uses: actions/checkout@v7
+        with:
+          repository: easybuilders/easybuild-easyconfigs
+          ref: 70634f8b8f975bac3f98a9b6c315bbdda871807b
+          path: easybuild-easyconfigs
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install EasyBuild
+        run: python3 -m pip install --upgrade easybuild pycodestyle
+
+      - name: Select version
+        id: version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            version="${INPUT_VERSION}"
+          else
+            version="${TAG_NAME#v}"
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
+      - name: Generate recipe
+        run: >-
+          python3 packaging/easybuild/generate_easyconfig.py
+          "${{ steps.version.outputs.version }}"
+          --toolchain "${{ matrix.toolchain }}"
+          --toolchain-version "${{ matrix.toolchain_version }}"
+          --blas-backend "${{ matrix.blas_backend }}"
+          --gcccore-version "${{ matrix.gcccore_version }}"
+          --cmake-version "${{ matrix.cmake_version || '3.27.6' }}"
+          --ninja-version "${{ matrix.ninja_version || '1.11.1' }}"
+          --fypp-version "${{ matrix.fypp_version || '3.2' }}"
+          --fypp-toolchain-version "${{ matrix.fypp_toolchain_version || matrix.gcccore_version }}"
+
+      - name: Validate generated recipe
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TOOLCHAIN: ${{ matrix.toolchain }}
+          TOOLCHAIN_VERSION: ${{ matrix.toolchain_version }}
+          BLAS_BACKEND: ${{ matrix.blas_backend }}
+          GCCCORE_VERSION: ${{ matrix.gcccore_version }}
+          CMAKE_VERSION: ${{ matrix.cmake_version || '3.27.6' }}
+          NINJA_VERSION: ${{ matrix.ninja_version || '1.11.1' }}
+          FYPP_VERSION: ${{ matrix.fypp_version || '3.2' }}
+          FYPP_TOOLCHAIN_VERSION: ${{ matrix.fypp_toolchain_version || matrix.gcccore_version }}
+          EASYBUILD_EASYCONFIGS: ${{ github.workspace }}/easybuild-easyconfigs/easybuild/easyconfigs
+        run: |
+          set -euo pipefail
+          test "$(tr -d '[:space:]' < VERSION)" = "$VERSION"
+          python3 packaging/easybuild/test_generate_easyconfig.py
+          python3 - <<'PY'
+          import pathlib
+          import os
+
+          version = os.environ['VERSION']
+          toolchain = os.environ['TOOLCHAIN']
+          toolchain_version = os.environ['TOOLCHAIN_VERSION']
+          blas_backend = os.environ['BLAS_BACKEND']
+          suffix = '-MKL' if blas_backend == 'mkl' else ''
+          path = pathlib.Path('packaging/easybuild/recipes') / f'Fortran-stdlib-{version}-{toolchain}-{toolchain_version}{suffix}.eb'
+          text = path.read_text(encoding='utf-8')
+          cmake_version = os.environ['CMAKE_VERSION']
+          ninja_version = os.environ['NINJA_VERSION']
+          fypp_version = os.environ['FYPP_VERSION']
+          fypp_toolchain_version = os.environ['FYPP_TOOLCHAIN_VERSION']
+          required = ["easyblock = 'CMakeNinja'", "name = 'Fortran-stdlib'", "version = '%s'" % version,
+                      "toolchain = {'name': '%s', 'version': '%s'}" % (toolchain, toolchain_version),
+                      'checksums = [', '-DCMAKE_INSTALL_MODULEDIR=include']
+          gcccore_version = os.environ['GCCCORE_VERSION']
+          required.extend(["('CMake', '%s', '', ('GCCcore', '%s'))" % (cmake_version, gcccore_version),
+                           "('Ninja', '%s', '', ('GCCcore', '%s'))" % (ninja_version, gcccore_version),
+                               "('fypp', '%s', '', ('GCCcore', '%s'))" % (fypp_version, fypp_toolchain_version)])
+          if blas_backend == 'mkl':
+              required.extend(['-DFIND_BLAS=TRUE', '-DBLA_VENDOR=Intel10_64lp',
+                               '-DCMAKE_REQUIRE_FIND_PACKAGE_BLAS=ON',
+                               '-DCMAKE_REQUIRE_FIND_PACKAGE_LAPACK=ON'])
+          missing = [item for item in required if item not in text]
+          if missing:
+              raise SystemExit('recipe is missing: ' + ', '.join(missing))
+          PY
+          suffix=$([[ "$BLAS_BACKEND" == mkl ]] && printf '%s' '-MKL' || true)
+          recipe="packaging/easybuild/recipes/Fortran-stdlib-${VERSION}-${TOOLCHAIN}-${TOOLCHAIN_VERSION}${suffix}.eb"
+          eb --check-contrib "$recipe"
+
+          # Resolve the complete EasyBuild dependency graph without building.
+          eb --dry-run --robot "$EASYBUILD_EASYCONFIGS" "$recipe"
+
+      - name: Upload recipe
+        uses: actions/upload-artifact@v5
+        with:
+          name: Fortran-stdlib-${{ steps.version.outputs.version }}-${{ matrix.toolchain }}-${{ matrix.toolchain_version }}-${{ matrix.blas_backend }}-easybuild
+          path: packaging/easybuild/recipes/Fortran-stdlib-${{ steps.version.outputs.version }}-${{ matrix.toolchain }}-${{ matrix.toolchain_version }}${{ matrix.blas_backend == 'mkl' && '-MKL' || '' }}.eb
+
+  collect:
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Select version
+        id: version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            version="${INPUT_VERSION}"
+          else
+            version="${TAG_NAME#v}"
+          fi
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
+      - name: Download generated recipes
+        uses: actions/download-artifact@v6
+        with:
+          pattern: Fortran-stdlib-${{ steps.version.outputs.version }}-*-easybuild
+          path: packaging/easybuild/recipes
+          merge-multiple: true
+
+      - name: Upload all recipes
+        uses: actions/upload-artifact@v5
+        with:
+          name: Fortran-stdlib-${{ steps.version.outputs.version }}-easybuild
+          path: packaging/easybuild/recipes/*.eb

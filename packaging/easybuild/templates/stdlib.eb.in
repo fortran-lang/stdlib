@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+
+easyblock = 'CMakeNinja'
+
+name = 'Fortran-stdlib'
+version = '@VERSION@'
+
+homepage = 'https://fortran-lang.github.io/stdlib/'
+description = "Fortran standard-library modules maintained by the Fortran stdlib community."
+
+toolchain = {'name': '@TOOLCHAIN@', 'version': '@TOOLCHAIN_VERSION@'}
+
+source_urls = ['https://github.com/fortran-lang/stdlib/archive/refs/tags/']
+sources = ['v%(version)s.tar.gz']
+checksums = ['@CHECKSUM@']
+
+builddependencies = @BUILD_DEPENDENCIES@
+
+build_shared_libs = True
+configopts = '-DCMAKE_INSTALL_MODULEDIR=include @BLAS_CONFIGOPTS@'
+
+sanity_check_paths = {
+    'files': [
+        'include/stdlib_version.mod',
+        'lib/libfortran_stdlib.%s' % SHLIB_EXT,
+    ],
+    'dirs': [
+        'lib/cmake/fortran_stdlib',
+    ],
+}
+
+moduleclass = 'lib'
