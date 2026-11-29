@@ -224,32 +224,21 @@ subroutine test_factorials(error)
     integer :: i
 
     ! Check 0! = 1
-    call check(error, factorials_int32(0), 1_int32)
+    call check(error, factorials_int32(0), 1_int32, "factorials_int32(0) should be 1")
     if (allocated(error)) return
-    call check(error, factorials_int64(0), 1_int64)
-    if (allocated(error)) return
-
-    ! Check known small values
-    call check(error, factorials_int32(1), 1_int32)
-    if (allocated(error)) return
-    call check(error, factorials_int32(5), 120_int32)
-    if (allocated(error)) return
-    call check(error, factorials_int32(12), 479001600_int32)
-    if (allocated(error)) return
-
-    call check(error, factorials_int64(10), 3628800_int64)
-    if (allocated(error)) return
-    call check(error, factorials_int64(20), 2432902008176640000_int64)
+    call check(error, factorials_int64(0), 1_int64, "factorials_int64(0) should be 1")
     if (allocated(error)) return
 
     ! Check factorial recurrence relation: n! = n * (n-1)!
     do i = 1, 12
-        call check(error, factorials_int32(i), int(i, int32) * factorials_int32(i - 1))
+        call check(error, factorials_int32(i), int(i, int32) * factorials_int32(i - 1), &
+                   "factorials_int32 recurrence check failed")
         if (allocated(error)) return
     end do
 
     do i = 1, 20
-        call check(error, factorials_int64(i), int(i, int64) * factorials_int64(i - 1))
+        call check(error, factorials_int64(i), int(i, int64) * factorials_int64(i - 1), &
+                   "factorials_int64 recurrence check failed")
         if (allocated(error)) return
     end do
 end subroutine
