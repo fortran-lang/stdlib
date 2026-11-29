@@ -28,6 +28,8 @@ jobs:
           - {toolchain: GCC, toolchain_version: '14.2.0', blas_backend: builtin, gcccore_version: '14.2.0'}
           - {toolchain: GCC, toolchain_version: '15.2.0', blas_backend: builtin, gcccore_version: '15.2.0'}
           - {toolchain: intel, toolchain_version: '2024a', blas_backend: mkl, gcccore_version: '13.3.0', cmake_version: '3.29.3', ninja_version: '1.12.1', fypp_version: '3.2', fypp_toolchain_version: '13.2.0'}
+          - {toolchain: intel, toolchain_version: '2025a', blas_backend: mkl, gcccore_version: '14.2.0', cmake_version: '3.31.3', ninja_version: '1.12.1', fypp_version: '3.2', fypp_toolchain_version: '13.2.0'}
+          - {toolchain: intel, toolchain_version: '2025b', blas_backend: mkl, gcccore_version: '14.3.0', cmake_version: '3.31.8', ninja_version: '1.13.0', fypp_version: '3.2', fypp_toolchain_version: '13.2.0'}
     steps:
       - name: Check out source
         uses: actions/checkout@v7
