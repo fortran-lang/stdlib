@@ -3,6 +3,7 @@ module test_linalg_eigenvalues
     use stdlib_linalg_constants
     use stdlib_linalg_state
     use stdlib_linalg, only: eig, eigh, eigvals, eigvalsh, diag, eye
+    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_positive_inf, ieee_is_finite
     use testdrive, only: error_type, check, new_unittest, unittest_type    
 
     implicit none (type,external)
@@ -20,11 +21,21 @@ module test_linalg_eigenvalues
         allocate(tests(0))
 
         call add_test(tests,new_unittest("test_eig_real_s",test_eig_real_s))
+        call add_test(tests,new_unittest("test_eig_repeated_pairs_s", &
+                                        test_eig_repeated_pairs_s))
+        call add_test(tests,new_unittest("test_eig_near_conjugate_s",test_eig_near_conjugate_s))
+        call add_test(tests,new_unittest("test_eig_infinite_pair_s",test_eig_infinite_pair_s))
+        call add_test(tests,new_unittest("test_eig_not_conjugate_s",test_eig_not_conjugate_s))
         call add_test(tests,new_unittest("test_eigvals_identity_s",test_eigvals_identity_s))
         call add_test(tests,new_unittest("test_eigvals_diagonal_B_s",test_eigvals_diagonal_B_s))
         call add_test(tests,new_unittest("test_eigvals_nondiagonal_B_s",test_eigvals_nondiagonal_B_s))
         call add_test(tests,new_unittest("test_eigh_real_s",test_eigh_real_s))
         call add_test(tests,new_unittest("test_eig_real_d",test_eig_real_d))
+        call add_test(tests,new_unittest("test_eig_repeated_pairs_d", &
+                                        test_eig_repeated_pairs_d))
+        call add_test(tests,new_unittest("test_eig_near_conjugate_d",test_eig_near_conjugate_d))
+        call add_test(tests,new_unittest("test_eig_infinite_pair_d",test_eig_infinite_pair_d))
+        call add_test(tests,new_unittest("test_eig_not_conjugate_d",test_eig_not_conjugate_d))
         call add_test(tests,new_unittest("test_eigvals_identity_d",test_eigvals_identity_d))
         call add_test(tests,new_unittest("test_eigvals_diagonal_B_d",test_eigvals_diagonal_B_d))
         call add_test(tests,new_unittest("test_eigvals_nondiagonal_B_d",test_eigvals_nondiagonal_B_d))
@@ -85,6 +96,138 @@ module test_linalg_eigenvalues
         if (allocated(error)) return        
                 
     end subroutine test_eig_real_s
+
+    !> Repeated conjugate pairs must not overlap when unpacking eigenvectors
+    subroutine test_eig_repeated_pairs_s(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        real(sp), parameter :: tol = sqrt(epsilon(0.0_sp))
+        type(linalg_state_type) :: state
+        real(sp) :: a(4,4), b(4,4)
+        complex(sp) :: lambda(4), right(4,4), left(4,4)
+        integer :: problem
+
+        a = 0.0_sp
+        a(1,2) = -1.0_sp
+        a(2,1) = 1.0_sp
+        a(3,4) = -1.0_sp
+        a(4,3) = 1.0_sp
+        b = eye(4, mold=0.0_sp)
+
+        do problem = 1, 2
+            if (problem == 1) then
+                call eig(a,lambda,right=right,left=left,err=state)
+            else
+                call eig(a,b,lambda,right=right,left=left,err=state)
+            endif
+
+            call check(error,state%ok(),state%print())
+            if (allocated(error)) return
+
+            call check(error, all(sum(abs(right)**2,dim=1)>tol) .and. &
+                              all(sum(abs(left)**2,dim=1)>tol), &
+                       'nonzero eigenvectors')
+            if (allocated(error)) return
+
+            call check(error, all(abs(matmul(a,right)-matmul(right,diag(lambda)))<=tol), &
+                       'right eigenvectors for repeated conjugate pairs')
+            if (allocated(error)) return
+
+            call check(error, all(abs(matmul(transpose(a),left)-matmul(left,diag(conjg(lambda))))<=tol), &
+                       'left eigenvectors for repeated conjugate pairs')
+            if (allocated(error)) return
+        end do
+    end subroutine test_eig_repeated_pairs_s
+
+    !> Dividing GGEV's alpha by beta can round the two imaginary magnitudes differently.
+    subroutine test_eig_near_conjugate_s(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        real(sp), parameter :: tol = 32*epsilon(0.0_sp)
+        type(linalg_state_type) :: state
+        real(sp) :: a(2,2), b(2,2)
+        complex(sp) :: lambda(2), right(2,2), left(2,2)
+
+        a = reshape([1.0_sp,1.0_sp,-2.0_sp,1.0_sp],[2,2])
+        b = diag([2.0_sp,1.0_sp])
+        call eig(a,b,lambda,right=right,left=left,err=state)
+        call check(error,state%ok(),state%print())
+        if (allocated(error)) return
+
+        call check(error, all(abs(matmul(a,right)-matmul(b,matmul(right,diag(lambda))))<=tol), &
+                   'right eigenvectors for a near-conjugate pair')
+        if (allocated(error)) return
+        call check(error, all(abs(matmul(transpose(a),left)- &
+                                  matmul(transpose(b),matmul(left,diag(conjg(lambda)))))<=tol), &
+                   'left eigenvectors for a near-conjugate pair')
+    end subroutine test_eig_near_conjugate_s
+
+    !> Overflow in alpha/beta returns +Inf and -Inf imaginary parts. The packed
+    !> vectors still describe the unscaled problem, including when the finite real
+    !> parts differ slightly. Never subtract infinities in the pair comparison.
+    !> A and B use only normal numbers, so flush-to-zero builds see the same problem.
+    subroutine test_eig_infinite_pair_s(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        real(sp), parameter :: tol = 32*epsilon(0.0_sp)
+        type(linalg_state_type) :: state
+        real(sp), parameter :: shift = 0.001_sp
+        real(sp) :: a(2,2), scaled_a(2,2), b(2,2), unscaled_b(2,2), inf
+        complex(sp) :: lambda(2), right(2,2), left(2,2), unscaled(2)
+
+        a = reshape([shift,1.0_sp,-2.0_sp,shift],[2,2])
+        unscaled_b = diag([2.0_sp,1.0_sp])
+        ! lambda = 16*unscaled/tiny: |aimag| overflows, the real part stays finite
+        scaled_a = 1024*a
+        b = (64*tiny(0.0_sp))*unscaled_b
+        inf = ieee_value(0.0_sp,ieee_positive_inf)
+        unscaled = cmplx(3*shift/4,[1.0_sp,-1.0_sp]*sqrt(16-shift**2)/4,kind=sp)
+        call eig(scaled_a,b,lambda,right=right,left=left,err=state)
+        call check(error,state%ok(),state%print())
+        if (allocated(error)) return
+
+        call check(error, all(aimag(lambda)==[inf,-inf]),'opposite infinite imaginary parts')
+        if (allocated(error)) return
+        call check(error, all(ieee_is_finite(real(right))) .and. all(ieee_is_finite(aimag(right))) .and. &
+                          all(ieee_is_finite(real(left))) .and. all(ieee_is_finite(aimag(left))), &
+                   'finite eigenvectors for infinite eigenvalues')
+        if (allocated(error)) return
+        call check(error, all(sum(abs(right)**2,dim=1)>tol) .and. all(sum(abs(left)**2,dim=1)>tol), &
+                   'nonzero eigenvectors for infinite eigenvalues')
+        if (allocated(error)) return
+        call check(error, all(abs(matmul(a,right)-matmul(unscaled_b,matmul(right,diag(unscaled))))<=tol), &
+                   'right eigenvectors for an infinite conjugate pair')
+        if (allocated(error)) return
+        call check(error, all(abs(matmul(transpose(a),left)- &
+                                  matmul(transpose(unscaled_b),matmul(left,diag(conjg(unscaled)))))<=tol), &
+                   'left eigenvectors for an infinite conjugate pair')
+    end subroutine test_eig_infinite_pair_s
+
+    !> beta=0 represents real infinite eigenvalues as (Inf,Inf). Equal imaginary
+    !> signs do not form a conjugate pair: keep the separate real eigenvectors.
+    subroutine test_eig_not_conjugate_s(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        real(sp), parameter :: tol = 32*epsilon(0.0_sp)
+        type(linalg_state_type) :: state
+        real(sp) :: a(2,2), b(2,2), inf
+        complex(sp) :: lambda(2), right(2,2), left(2,2)
+
+        a = diag([1.0_sp,2.0_sp])
+        b = 0.0_sp
+        inf = ieee_value(0.0_sp,ieee_positive_inf)
+        call eig(a,b,lambda,right=right,left=left,err=state)
+        call check(error,state%ok(),state%print())
+        if (allocated(error)) return
+
+        call check(error, all(lambda==cmplx(inf,inf,kind=sp)),'real infinite eigenvalues')
+        if (allocated(error)) return
+        call check(error, all(abs(right-eye(2,mold=0.0_sp))<=tol), &
+                   'separate right eigenvectors for non-conjugate eigenvalues')
+        if (allocated(error)) return
+        call check(error, all(abs(left-eye(2,mold=0.0_sp))<=tol), &
+                   'separate left eigenvectors for non-conjugate eigenvalues')
+    end subroutine test_eig_not_conjugate_s
 
     ! Symmetric matrix eigenvalues
     subroutine test_eigh_real_s(error)
@@ -282,6 +425,138 @@ module test_linalg_eigenvalues
         if (allocated(error)) return        
                 
     end subroutine test_eig_real_d
+
+    !> Repeated conjugate pairs must not overlap when unpacking eigenvectors
+    subroutine test_eig_repeated_pairs_d(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        real(dp), parameter :: tol = sqrt(epsilon(0.0_dp))
+        type(linalg_state_type) :: state
+        real(dp) :: a(4,4), b(4,4)
+        complex(dp) :: lambda(4), right(4,4), left(4,4)
+        integer :: problem
+
+        a = 0.0_dp
+        a(1,2) = -1.0_dp
+        a(2,1) = 1.0_dp
+        a(3,4) = -1.0_dp
+        a(4,3) = 1.0_dp
+        b = eye(4, mold=0.0_dp)
+
+        do problem = 1, 2
+            if (problem == 1) then
+                call eig(a,lambda,right=right,left=left,err=state)
+            else
+                call eig(a,b,lambda,right=right,left=left,err=state)
+            endif
+
+            call check(error,state%ok(),state%print())
+            if (allocated(error)) return
+
+            call check(error, all(sum(abs(right)**2,dim=1)>tol) .and. &
+                              all(sum(abs(left)**2,dim=1)>tol), &
+                       'nonzero eigenvectors')
+            if (allocated(error)) return
+
+            call check(error, all(abs(matmul(a,right)-matmul(right,diag(lambda)))<=tol), &
+                       'right eigenvectors for repeated conjugate pairs')
+            if (allocated(error)) return
+
+            call check(error, all(abs(matmul(transpose(a),left)-matmul(left,diag(conjg(lambda))))<=tol), &
+                       'left eigenvectors for repeated conjugate pairs')
+            if (allocated(error)) return
+        end do
+    end subroutine test_eig_repeated_pairs_d
+
+    !> Dividing GGEV's alpha by beta can round the two imaginary magnitudes differently.
+    subroutine test_eig_near_conjugate_d(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        real(dp), parameter :: tol = 32*epsilon(0.0_dp)
+        type(linalg_state_type) :: state
+        real(dp) :: a(2,2), b(2,2)
+        complex(dp) :: lambda(2), right(2,2), left(2,2)
+
+        a = reshape([1.0_dp,1.0_dp,-2.0_dp,1.0_dp],[2,2])
+        b = diag([2.0_dp,1.0_dp])
+        call eig(a,b,lambda,right=right,left=left,err=state)
+        call check(error,state%ok(),state%print())
+        if (allocated(error)) return
+
+        call check(error, all(abs(matmul(a,right)-matmul(b,matmul(right,diag(lambda))))<=tol), &
+                   'right eigenvectors for a near-conjugate pair')
+        if (allocated(error)) return
+        call check(error, all(abs(matmul(transpose(a),left)- &
+                                  matmul(transpose(b),matmul(left,diag(conjg(lambda)))))<=tol), &
+                   'left eigenvectors for a near-conjugate pair')
+    end subroutine test_eig_near_conjugate_d
+
+    !> Overflow in alpha/beta returns +Inf and -Inf imaginary parts. The packed
+    !> vectors still describe the unscaled problem, including when the finite real
+    !> parts differ slightly. Never subtract infinities in the pair comparison.
+    !> A and B use only normal numbers, so flush-to-zero builds see the same problem.
+    subroutine test_eig_infinite_pair_d(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        real(dp), parameter :: tol = 32*epsilon(0.0_dp)
+        type(linalg_state_type) :: state
+        real(dp), parameter :: shift = 0.001_dp
+        real(dp) :: a(2,2), scaled_a(2,2), b(2,2), unscaled_b(2,2), inf
+        complex(dp) :: lambda(2), right(2,2), left(2,2), unscaled(2)
+
+        a = reshape([shift,1.0_dp,-2.0_dp,shift],[2,2])
+        unscaled_b = diag([2.0_dp,1.0_dp])
+        ! lambda = 16*unscaled/tiny: |aimag| overflows, the real part stays finite
+        scaled_a = 1024*a
+        b = (64*tiny(0.0_dp))*unscaled_b
+        inf = ieee_value(0.0_dp,ieee_positive_inf)
+        unscaled = cmplx(3*shift/4,[1.0_dp,-1.0_dp]*sqrt(16-shift**2)/4,kind=dp)
+        call eig(scaled_a,b,lambda,right=right,left=left,err=state)
+        call check(error,state%ok(),state%print())
+        if (allocated(error)) return
+
+        call check(error, all(aimag(lambda)==[inf,-inf]),'opposite infinite imaginary parts')
+        if (allocated(error)) return
+        call check(error, all(ieee_is_finite(real(right))) .and. all(ieee_is_finite(aimag(right))) .and. &
+                          all(ieee_is_finite(real(left))) .and. all(ieee_is_finite(aimag(left))), &
+                   'finite eigenvectors for infinite eigenvalues')
+        if (allocated(error)) return
+        call check(error, all(sum(abs(right)**2,dim=1)>tol) .and. all(sum(abs(left)**2,dim=1)>tol), &
+                   'nonzero eigenvectors for infinite eigenvalues')
+        if (allocated(error)) return
+        call check(error, all(abs(matmul(a,right)-matmul(unscaled_b,matmul(right,diag(unscaled))))<=tol), &
+                   'right eigenvectors for an infinite conjugate pair')
+        if (allocated(error)) return
+        call check(error, all(abs(matmul(transpose(a),left)- &
+                                  matmul(transpose(unscaled_b),matmul(left,diag(conjg(unscaled)))))<=tol), &
+                   'left eigenvectors for an infinite conjugate pair')
+    end subroutine test_eig_infinite_pair_d
+
+    !> beta=0 represents real infinite eigenvalues as (Inf,Inf). Equal imaginary
+    !> signs do not form a conjugate pair: keep the separate real eigenvectors.
+    subroutine test_eig_not_conjugate_d(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        real(dp), parameter :: tol = 32*epsilon(0.0_dp)
+        type(linalg_state_type) :: state
+        real(dp) :: a(2,2), b(2,2), inf
+        complex(dp) :: lambda(2), right(2,2), left(2,2)
+
+        a = diag([1.0_dp,2.0_dp])
+        b = 0.0_dp
+        inf = ieee_value(0.0_dp,ieee_positive_inf)
+        call eig(a,b,lambda,right=right,left=left,err=state)
+        call check(error,state%ok(),state%print())
+        if (allocated(error)) return
+
+        call check(error, all(lambda==cmplx(inf,inf,kind=dp)),'real infinite eigenvalues')
+        if (allocated(error)) return
+        call check(error, all(abs(right-eye(2,mold=0.0_dp))<=tol), &
+                   'separate right eigenvectors for non-conjugate eigenvalues')
+        if (allocated(error)) return
+        call check(error, all(abs(left-eye(2,mold=0.0_dp))<=tol), &
+                   'separate left eigenvectors for non-conjugate eigenvalues')
+    end subroutine test_eig_not_conjugate_d
 
     ! Symmetric matrix eigenvalues
     subroutine test_eigh_real_d(error)

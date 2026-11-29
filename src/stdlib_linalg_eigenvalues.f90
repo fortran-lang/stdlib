@@ -2483,8 +2483,9 @@ submodule (stdlib_linalg) stdlib_linalg_eigenvalues
         ! u(j)   = VL(:,j) + i*VL(:,j+1) and
         ! u(j+1) = VL(:,j) - i*VL(:,j+1). 
         ! Convert these to complex numbers here.   
+        ! Each pair starts with the eigenvalue with positive imaginary part.
         do j=1,n-1
-           if (lambda(j)==conjg(lambda(j+1))) then  
+           if (are_complex_conjugate(lambda(j),lambda(j+1))) then
               out_mat(:,  j) = cmplx(lmat(:,j), lmat(:,j+1),kind=sp)
               out_mat(:,j+1) = cmplx(lmat(:,j),-lmat(:,j+1),kind=sp)
            endif
@@ -2607,8 +2608,9 @@ submodule (stdlib_linalg) stdlib_linalg_eigenvalues
         ! u(j)   = VL(:,j) + i*VL(:,j+1) and
         ! u(j+1) = VL(:,j) - i*VL(:,j+1). 
         ! Convert these to complex numbers here.   
+        ! Each pair starts with the eigenvalue with positive imaginary part.
         do j=1,n-1
-           if (lambda(j)==conjg(lambda(j+1))) then  
+           if (are_complex_conjugate(lambda(j),lambda(j+1))) then
               out_mat(:,  j) = cmplx(lmat(:,j), lmat(:,j+1),kind=dp)
               out_mat(:,j+1) = cmplx(lmat(:,j),-lmat(:,j+1),kind=dp)
            endif
@@ -2727,10 +2729,13 @@ submodule (stdlib_linalg) stdlib_linalg_eigenvalues
                 lambda = ieee_value(1.0_sp, ieee_quiet_nan)
             end if            
          else
-            lambda = alpha/beta
+            ! Divide each part by the real beta: a complex division can turn an
+            ! overflowing part into NaN instead of Inf, which also hides the
+            ! conjugate pair (seen with Flang).
+            lambda = cmplx(real(alpha,kind=sp)/beta,aimag(alpha)/beta,kind=sp)
          end if
-         
-     end function scale_general_eig_s  
+
+     end function scale_general_eig_s
      
      !> Utility function: Scale generalized eigenvalue
      elemental complex(dp) function scale_general_eig_d(alpha,beta) result(lambda)
@@ -2752,10 +2757,13 @@ submodule (stdlib_linalg) stdlib_linalg_eigenvalues
                 lambda = ieee_value(1.0_dp, ieee_quiet_nan)
             end if            
          else
-            lambda = alpha/beta
+            ! Divide each part by the real beta: a complex division can turn an
+            ! overflowing part into NaN instead of Inf, which also hides the
+            ! conjugate pair (seen with Flang).
+            lambda = cmplx(real(alpha,kind=dp)/beta,aimag(alpha)/beta,kind=dp)
          end if
-         
-     end function scale_general_eig_d  
+
+     end function scale_general_eig_d
      
      !> Utility function: Scale generalized eigenvalue
      elemental complex(sp) function scale_general_eig_c(alpha,beta) result(lambda)
@@ -2779,8 +2787,8 @@ submodule (stdlib_linalg) stdlib_linalg_eigenvalues
          else
             lambda = alpha/beta
          end if
-         
-     end function scale_general_eig_c  
+
+     end function scale_general_eig_c
      
      !> Utility function: Scale generalized eigenvalue
      elemental complex(dp) function scale_general_eig_z(alpha,beta) result(lambda)
@@ -2804,8 +2812,8 @@ submodule (stdlib_linalg) stdlib_linalg_eigenvalues
          else
             lambda = alpha/beta
          end if
-         
-     end function scale_general_eig_z  
+
+     end function scale_general_eig_z
      
 
 end submodule stdlib_linalg_eigenvalues
