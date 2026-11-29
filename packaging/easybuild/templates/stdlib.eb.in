@@ -5,8 +5,8 @@ easyblock = 'CMakeNinja'
 name = 'Fortran-stdlib'
 version = '@VERSION@'
 
-homepage = 'https://fortran-lang.github.io/stdlib/'
-description = "Fortran standard-library modules maintained by the Fortran stdlib community."
+homepage = 'https://stdlib.fortran-lang.org/'
+description = "Fortran standard library modules maintained by the Fortran stdlib community."
 
 toolchain = {'name': '@TOOLCHAIN@', 'version': '@TOOLCHAIN_VERSION@'}
 
