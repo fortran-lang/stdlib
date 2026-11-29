@@ -219,7 +219,7 @@ contains
         type(stdlib_solver_workspace_sp_type), optional, intent(inout), target :: workspace
         !-------------------------
         type(stdlib_linop_sp_type) :: op
-        type(stdlib_linop_sp_type), pointer :: M_ => null()
+        type(stdlib_linop_sp_type), pointer :: M_
         type(stdlib_solver_workspace_sp_type), pointer :: workspace_
         integer :: n, maxiter_
         real(sp) :: rtol_, atol_
@@ -287,6 +287,7 @@ contains
             deallocate( workspace_%tmp )
             deallocate( workspace_ )
         end if
+        if(.not.present(M)) deallocate( M_ )
         M_ => null()
         workspace_ => null()
         contains
@@ -334,7 +335,7 @@ contains
         type(stdlib_solver_workspace_dp_type), optional, intent(inout), target :: workspace
         !-------------------------
         type(stdlib_linop_dp_type) :: op
-        type(stdlib_linop_dp_type), pointer :: M_ => null()
+        type(stdlib_linop_dp_type), pointer :: M_
         type(stdlib_solver_workspace_dp_type), pointer :: workspace_
         integer :: n, maxiter_
         real(dp) :: rtol_, atol_
@@ -402,6 +403,7 @@ contains
             deallocate( workspace_%tmp )
             deallocate( workspace_ )
         end if
+        if(.not.present(M)) deallocate( M_ )
         M_ => null()
         workspace_ => null()
         contains
@@ -448,7 +450,7 @@ contains
         type(stdlib_solver_workspace_sp_type), optional, intent(inout), target :: workspace
         !-------------------------
         type(stdlib_linop_sp_type) :: op
-        type(stdlib_linop_sp_type), pointer :: M_ => null()
+        type(stdlib_linop_sp_type), pointer :: M_
         type(stdlib_solver_workspace_sp_type), pointer :: workspace_
         integer :: n, maxiter_
         real(sp) :: rtol_, atol_
@@ -516,6 +518,7 @@ contains
             deallocate( workspace_%tmp )
             deallocate( workspace_ )
         end if
+        if(.not.present(M)) deallocate( M_ )
         M_ => null()
         workspace_ => null()
         contains
@@ -561,7 +564,7 @@ contains
         type(stdlib_solver_workspace_dp_type), optional, intent(inout), target :: workspace
         !-------------------------
         type(stdlib_linop_dp_type) :: op
-        type(stdlib_linop_dp_type), pointer :: M_ => null()
+        type(stdlib_linop_dp_type), pointer :: M_
         type(stdlib_solver_workspace_dp_type), pointer :: workspace_
         integer :: n, maxiter_
         real(dp) :: rtol_, atol_
@@ -629,6 +632,7 @@ contains
             deallocate( workspace_%tmp )
             deallocate( workspace_ )
         end if
+        if(.not.present(M)) deallocate( M_ )
         M_ => null()
         workspace_ => null()
         contains
