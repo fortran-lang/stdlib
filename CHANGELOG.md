@@ -1,6 +1,10 @@
 ## Unreleased
 
 Changes to the existing modules
+  - Change in module `stdlib_constants`
+    - Added precomputed factorial constants `factorials_int32`, `factorials_int64`,
+      and elemental `factorial` interface
+      [#864](https://github.com/fortran-lang/stdlib/issues/864)
   - Change in module `stdlib_linalg_iterative_solvers`
     - Fix memory leak in `stdlib_solve_pcg`, `stdlib_solve_bicgstab` and
       `stdlib_solve_gmres`: the internal preconditioner operator was not
