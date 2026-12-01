@@ -1,8 +1,8 @@
 module test_constants
     !! Test constant values only for double precision.
     use testdrive, only : new_unittest, unittest_type, error_type, check
-    use stdlib_kinds, only : dp, int32, int64
-    use stdlib_constants, only : factorials_int32, factorials_int64
+    use stdlib_kinds, only : dp, int8, int16, int32, int64
+    use stdlib_constants, only : factorials_int32, factorials_int64, factorial
     use stdlib_codata, only: YEAR, &
                              ALPHA_PARTICLE_ELECTRON_MASS_RATIO, &
                              ALPHA_PARTICLE_MASS, &
@@ -228,11 +228,32 @@ subroutine test_factorials(error)
     if (allocated(error)) return
     call check(error, factorials_int64(0), 1_int64, "factorials_int64(0) should be 1")
     if (allocated(error)) return
+    call check(error, factorial(0_int8), 1_int8, "factorial(0_int8) should be 1")
+    if (allocated(error)) return
+    call check(error, factorial(0_int16), 1_int16, "factorial(0_int16) should be 1")
+    if (allocated(error)) return
 
     ! Check factorial recurrence relation: n! = n * (n-1)!
+    do i = 1, 5
+        call check(error, factorial(int(i, int8)), &
+                   int(i, int8) * factorial(int(i - 1, int8)), &
+                   "factorial int8 recurrence check failed")
+        if (allocated(error)) return
+    end do
+
+    do i = 1, 7
+        call check(error, factorial(int(i, int16)), &
+                   int(i, int16) * factorial(int(i - 1, int16)), &
+                   "factorial int16 recurrence check failed")
+        if (allocated(error)) return
+    end do
+
     do i = 1, 12
         call check(error, factorials_int32(i), int(i, int32) * factorials_int32(i - 1), &
                    "factorials_int32 recurrence check failed")
+        if (allocated(error)) return
+        call check(error, factorial(int(i, int32)), factorials_int32(i), &
+                   "factorial int32 interface check failed")
         if (allocated(error)) return
     end do
 
@@ -240,7 +261,18 @@ subroutine test_factorials(error)
         call check(error, factorials_int64(i), int(i, int64) * factorials_int64(i - 1), &
                    "factorials_int64 recurrence check failed")
         if (allocated(error)) return
+        call check(error, factorial(int(i, int64)), factorials_int64(i), &
+                   "factorial int64 interface check failed")
+        if (allocated(error)) return
     end do
+
+    ! Check elemental array behavior
+    call check(error, all(factorial([0_int32, 3_int32, 5_int32]) == [1_int32, 6_int32, 120_int32]), &
+               "elemental factorial int32 array check failed")
+    if (allocated(error)) return
+    call check(error, all(factorial([0_int64, 4_int64, 10_int64]) == [1_int64, 24_int64, 3628800_int64]), &
+               "elemental factorial int64 array check failed")
+    if (allocated(error)) return
 end subroutine
 
 end module test_constants

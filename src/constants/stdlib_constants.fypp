@@ -119,4 +119,58 @@ module stdlib_constants
     ${t}$, parameter, public :: one_${s}$  = (1._${k}$,0._${k}$)
     #:endfor
 
+    !> Version: experimental
+    !>
+    !> Compute the factorial of a non-negative integer using precomputed
+    !> lookup tables.
+    !> (Specification: :doc:`/specs/stdlib_constants`)
+    public :: factorial
+    interface factorial
+        module procedure factorial_int8
+        module procedure factorial_int16
+        module procedure factorial_int32
+        module procedure factorial_int64
+    end interface factorial
+
+contains
+
+    !> Computes n! for int8 integers (0 <= n <= 5).
+    elemental function factorial_int8(n) result(res)
+        integer(int8), intent(in) :: n
+        integer(int8) :: res
+        integer(int8), parameter :: factorials(0:5) = [ &
+            1_int8, 1_int8, 2_int8, 6_int8, 24_int8, 120_int8 &
+        ]
+
+        res = factorials(n)
+    end function factorial_int8
+
+    !> Computes n! for int16 integers (0 <= n <= 7).
+    elemental function factorial_int16(n) result(res)
+        integer(int16), intent(in) :: n
+        integer(int16) :: res
+        integer(int16), parameter :: factorials(0:7) = [ &
+            1_int16, 1_int16, 2_int16, 6_int16, &
+            24_int16, 120_int16, 720_int16, 5040_int16 &
+        ]
+
+        res = factorials(n)
+    end function factorial_int16
+
+    !> Computes n! for int32 integers (0 <= n <= 12).
+    elemental function factorial_int32(n) result(res)
+        integer(int32), intent(in) :: n
+        integer(int32) :: res
+
+        res = factorials_int32(n)
+    end function factorial_int32
+
+    !> Computes n! for int64 integers (0 <= n <= 20).
+    elemental function factorial_int64(n) result(res)
+        integer(int64), intent(in) :: n
+        integer(int64) :: res
+
+        res = factorials_int64(n)
+    end function factorial_int64
+
 end module stdlib_constants

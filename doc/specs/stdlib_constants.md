@@ -78,6 +78,7 @@ The module provides mathematical constants:
 * `PI_<kind>`: $\pi$ constant computed to each supported floating-point kind.
 * `factorials_int32(0:12)`: Precomputed factorials from $0!$ to $12!$ fitting within 32-bit integers (`int32`).
 * `factorials_int64(0:20)`: Precomputed factorials from $0!$ to $20!$ fitting within 64-bit integers (`int64`).
+* `factorial(n)`: Elemental function returning $n!$ from precomputed lookup tables for `int8` ($0 \le n \le 5$), `int16` ($0 \le n \le 7$), `int32` ($0 \le n \le 12$), and `int64` ($0 \le n \le 20$).
 
 ## Example
 
