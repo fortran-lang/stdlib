@@ -5,6 +5,12 @@ Changes to the existing modules
     - Added precomputed factorial constants `factorials_int32`, `factorials_int64`,
       and elemental `factorial` interface
       [#864](https://github.com/fortran-lang/stdlib/issues/864)
+  - Change in module `stdlib_linalg_iterative_solvers`
+    - Fix memory leak in `stdlib_solve_pcg`, `stdlib_solve_bicgstab` and
+      `stdlib_solve_gmres`: the internal preconditioner operator was not
+      deallocated when `M` is not passed. The operator pointer is no longer
+      shared between calls.
+      [#1254](https://github.com/fortran-lang/stdlib/issues/1254)
   - Change in module `stdlib_hashmaps`
     - Fix memory leak in `chaining_hashmap_type` `remove`: a map entry was
       allocated and immediately orphaned on every call.
@@ -21,6 +27,8 @@ Changes to the existing modules
       [#1187](https://github.com/fortran-lang/stdlib/issues/1187)
 
 Changes to the existing build system
+  - Added configuration and CI workflow for automating release notes generation
+    [#984](https://github.com/fortran-lang/stdlib/issues/984)
   - Fixed absolute paths in generated pkg-config file for external BLAS/LAPACK 
     [#1109](https://github.com/fortran-lang/stdlib/issues/1109)
 
