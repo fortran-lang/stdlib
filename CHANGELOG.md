@@ -28,6 +28,10 @@ Changes to the existing build system
   - Fixed absolute paths in generated pkg-config file for external BLAS/LAPACK 
     [#1109](https://github.com/fortran-lang/stdlib/issues/1109)
 
+Changes to the existing documentation
+  - Removed repeated procedure names from descriptions in `stdlib_math` and `stdlib_linalg_iterative_solvers`
+    [#794](https://github.com/fortran-lang/stdlib/issues/794)
+
 # Version 0.8.1
 
 Full release notes available at [v0.8.1] tag.

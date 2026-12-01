@@ -299,7 +299,7 @@ module stdlib_math
 
     !> Version: experimental
     !>
-    !> `arange` creates a one-dimensional `array` of the `integer/real` type
+    !> Creates a one-dimensional `array` of the `integer/real` type
     !> with fixed-spaced values of given spacing, within a given interval.
     !> (Specification: :doc:`/specs/stdlib_math`)
     interface arange
@@ -315,7 +315,7 @@ module stdlib_math
 
     !> Version: experimental
     !>
-    !> `arg` computes the phase angle in the interval (-π,π].
+    !> Computes the phase angle in the interval (-π,π].
     !> (Specification: :doc:`/specs/stdlib_math`)
     interface arg
         #:for k1 in CMPLX_KINDS
@@ -325,7 +325,7 @@ module stdlib_math
 
     !> Version: experimental
     !>
-    !> `argd` computes the phase angle of degree version in the interval (-180.0,180.0].
+    !> Computes the phase angle of degree version in the interval (-180.0,180.0].
     !> (Specification: :doc:`/specs/stdlib_math`)
     interface argd
         #:for k1 in CMPLX_KINDS
@@ -335,7 +335,7 @@ module stdlib_math
 
     !> Version: experimental
     !>
-    !> `argpi` computes the phase angle of circular version in the interval (-1.0,1.0].
+    !> Computes the phase angle of circular version in the interval (-1.0,1.0].
     !> (Specification: :doc:`/specs/stdlib_math`)
     interface argpi
         #:for k1 in CMPLX_KINDS
@@ -345,7 +345,7 @@ module stdlib_math
 
     !> Version: experimental
     !> 
-    !> `deg2rad` converts phase angles from degrees to radians.
+    !> Converts phase angles from degrees to radians.
     !> (Specification: :doc:`/specs/stdlib_math`)
     interface deg2rad
         #:for k1 in REAL_KINDS
@@ -355,7 +355,7 @@ module stdlib_math
     
     !> Version: experimental
     !> 
-    !> `rad2deg` converts phase angles from radians to degrees.
+    !> Converts phase angles from radians to degrees.
     !> (Specification: :doc:`/specs/stdlib_math`)
     interface rad2deg
         #:for k1 in REAL_KINDS
