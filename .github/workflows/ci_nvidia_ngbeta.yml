@@ -52,7 +52,10 @@ jobs:
           test -x "$sdk/compilers/bin/nvfortran"
           test -x "$sdk/compilers/bin/nvc"
           test -x "$sdk/cuda/bin/nvcc"
+          runtime="$(find "$sdk/compilers" -name libnvhpc_rt.runtime.so -print -quit)"
+          test -n "$runtime"
           printf '%s\n' "$sdk/compilers/bin" "$sdk/cuda/bin" >> "$GITHUB_PATH"
+          printf 'LD_LIBRARY_PATH=%s:%s:%s\n' "$(dirname "$runtime")" "$sdk/compilers/lib" "${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
 
       - name: Report compiler versions
         run: |
