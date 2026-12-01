@@ -1,0 +1,90 @@
+name: NVIDIA HPC SDK NG beta
+
+on:
+  push:
+    branches: [nvidia-llvm-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: "2"
+  CTEST_PARALLEL_LEVEL: "2"
+  CTEST_OUTPUT_ON_FAILURE: "ON"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install build dependencies
+        run: python -m pip install fypp ninja
+
+      - name: Install NVIDIA HPC SDK NG beta
+        env:
+          NVHPC_SILENT: "true"
+          NVHPC_INSTALL_TYPE: single
+          NVHPC_DEFAULT_CUDA: "13.4"
+          NVHPC_INSTALL_DIR: ${{ runner.temp }}/nvhpc
+        run: |
+          set -euo pipefail
+          archive=nvhpc_2026_2611ng-beta_Linux_x86_64_cuda_13.4
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 \
+            "https://developer.download.nvidia.com/hpc-sdk/ngbeta/${archive}.tar.gz" \
+            --output "${archive}.tar.gz"
+          tar -xzf "${archive}.tar.gz"
+          "./${archive}/install"
+          rm "${archive}.tar.gz"
+          rm -rf "./${archive}"
+          sdk="$NVHPC_INSTALL_DIR/Linux_x86_64/26.11ng-beta"
+          test -x "$sdk/compilers/bin/nvfortran"
+          test -x "$sdk/compilers/bin/nvc"
+          test -x "$sdk/cuda/bin/nvcc"
+          printf '%s\n' "$sdk/compilers/bin" "$sdk/cuda/bin" >> "$GITHUB_PATH"
+
+      - name: Report compiler versions
+        run: |
+          nvfortran --version
+          nvc --version
+          nvcc --version
+
+      - name: Check nvcc compilation
+        run: |
+          cat > "$RUNNER_TEMP/nvcc-smoke.cu" <<'EOF'
+          __global__ void smoke_kernel(int *value) { *value = 1; }
+          EOF
+          nvcc -c "$RUNNER_TEMP/nvcc-smoke.cu" -o "$RUNNER_TEMP/nvcc-smoke.o"
+
+      - name: Configure stdlib
+        run: >-
+          cmake -Wdev -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_Fortran_COMPILER=nvfortran
+          -DCMAKE_C_COMPILER=nvc
+          -DCMAKE_MAXIMUM_RANK:STRING=4
+          -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/stdlib-install"
+          -DFIND_BLAS:BOOL=OFF
+          -DWITH_XDP:BOOL=OFF
+          -DWITH_QP:BOOL=OFF
+          -S . -B build
+
+      - name: Build stdlib and tests
+        run: cmake --build build --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure --timeout 60 --no-tests=error
+
+      - name: Install stdlib
+        run: cmake --install build
