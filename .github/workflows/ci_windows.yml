@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include: [
-          { msystem: MINGW64, arch: x86_64 }
+          { msystem: UCRT64, arch: x86_64 }
         ]
     defaults:
       run:
@@ -36,7 +36,7 @@ jobs:
           mingw-w64-${{ matrix.arch }}-ninja
 
     - run: >-
-        PATH=$PATH:/mingw64/bin/ cmake
+        PATH=$PATH:/ucrt64/bin/ cmake
         -Wdev
         -B build
         -DCMAKE_BUILD_TYPE=Debug
@@ -50,14 +50,14 @@ jobs:
         CXX: g++
 
     - name: CMake build
-      run: PATH=$PATH:/mingw64/bin/ cmake --build build --parallel
+      run: PATH=$PATH:/ucrt64/bin/ cmake --build build --parallel
 
     - name: catch build fail
-      run: PATH=$PATH:/mingw64/bin/ cmake --build build --verbose --parallel 1
+      run: PATH=$PATH:/ucrt64/bin/ cmake --build build --verbose --parallel 1
       if: failure()
 
     - name: CTest
-      run: PATH=$PATH:/mingw64/bin/ ctest --test-dir build --output-on-failure --parallel -V -LE quadruple_precision
+      run: PATH=$PATH:/ucrt64/bin/ ctest --test-dir build --output-on-failure --parallel -V -LE quadruple_precision
 
     - uses: actions/upload-artifact@v7
       if: failure()
@@ -66,4 +66,4 @@ jobs:
         path: build/Testing/Temporary/LastTest.log
 
     - name: Install project
-      run: PATH=$PATH:/mingw64/bin/ cmake --install build
+      run: PATH=$PATH:/ucrt64/bin/ cmake --install build
