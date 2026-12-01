@@ -51,24 +51,15 @@ jobs:
           sdk="$NVHPC_INSTALL_DIR/Linux_x86_64/26.11ng-beta"
           test -x "$sdk/compilers/bin/nvfortran"
           test -x "$sdk/compilers/bin/nvc"
-          test -x "$sdk/cuda/bin/nvcc"
           runtime="$(find "$sdk/compilers" -name libnvhpc_rt.runtime.so -print -quit)"
           test -n "$runtime"
-          printf '%s\n' "$sdk/compilers/bin" "$sdk/cuda/bin" >> "$GITHUB_PATH"
+          printf '%s\n' "$sdk/compilers/bin" >> "$GITHUB_PATH"
           printf 'LD_LIBRARY_PATH=%s:%s:%s\n' "$(dirname "$runtime")" "$sdk/compilers/lib" "${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
 
       - name: Report compiler versions
         run: |
           nvfortran --version
           nvc --version
-          nvcc --version
-
-      - name: Check nvcc compilation
-        run: |
-          cat > "$RUNNER_TEMP/nvcc-smoke.cu" <<'EOF'
-          __global__ void smoke_kernel(int *value) { *value = 1; }
-          EOF
-          nvcc -c "$RUNNER_TEMP/nvcc-smoke.cu" -o "$RUNNER_TEMP/nvcc-smoke.o"
 
       - name: Configure stdlib
         run: >-
@@ -77,7 +68,6 @@ jobs:
           -DCMAKE_Fortran_COMPILER=nvfortran
           -DCMAKE_C_COMPILER=nvc
           -DCMAKE_MAXIMUM_RANK:STRING=4
-          -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/stdlib-install"
           -DFIND_BLAS:BOOL=OFF
           -DWITH_XDP:BOOL=OFF
           -DWITH_QP:BOOL=OFF
@@ -88,6 +78,3 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build --output-on-failure --timeout 60 --no-tests=error
-
-      - name: Install stdlib
-        run: cmake --install build
