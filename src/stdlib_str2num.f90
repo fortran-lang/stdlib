@@ -494,7 +494,11 @@ module stdlib_str2num
         pE = i ! Fix the exponent position
         do while( i<=len(s) )
            val = iachar(s(i:i))-digit_0
-           if( val < 0 .or. val > 9 ) exit
+           if( val == period .and. pP == 127 ) then
+              pP = i ! the decimal point can come after the digits read above
+           else if( val < 0 .or. val > 9 ) then
+              exit
+           end if
            i = i + 1
         end do
         p = i
@@ -594,7 +598,11 @@ module stdlib_str2num
         pE = i ! Fix the exponent position
         do while( i<=len(s) )
            val = iachar(s(i:i))-digit_0
-           if( val < 0 .or. val > 9 ) exit
+           if( val == period .and. pP == 127 ) then
+              pP = i ! the decimal point can come after the digits read above
+           else if( val < 0 .or. val > 9 ) then
+              exit
+           end if
            i = i + 1
         end do
         p = i
