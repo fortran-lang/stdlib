@@ -93,6 +93,7 @@ public :: operator(/)
 public :: split_path
 public :: base_name
 public :: dir_name
+public :: split_ext
 
 !! version: experimental
 !!
@@ -895,6 +896,29 @@ interface dir_name
         type(string_type), intent(in) :: p
     end function dir_name_string
 end interface dir_name
+
+interface split_ext
+    !! version: experimental
+    !!
+    !!## Summary
+    !! splits the path into a root and the extension of its last component
+    !! (Specification: :doc:`/specs/stdlib_system`)
+    !!
+    !!## Description
+    !! The extension starts at the last dot in the last component and keeps the dot
+    !! Leading dots in the last component do not start an extension
+    !! If there is no extension, `ext` is empty
+    !! `root // ext` gives back the path without trailing blanks
+    module subroutine split_ext_char(p, root, ext)
+        character(*), intent(in) :: p
+        character(:), allocatable, intent(out) :: root, ext
+    end subroutine split_ext_char
+
+    module subroutine split_ext_string(p, root, ext)
+        type(string_type), intent(in) :: p
+        type(string_type), intent(out) :: root, ext
+    end subroutine split_ext_string
+end interface split_ext
 
 
 contains

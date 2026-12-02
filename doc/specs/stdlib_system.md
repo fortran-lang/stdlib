@@ -1191,3 +1191,51 @@ A character string or `type(string_type)`.
 ```{literalinclude} ../../example/system/example_path_dir_name.f90
 :language: fortran
 ```
+
+---
+
+## `split_ext` - splits a path into a root and an extension
+
+### Status
+
+Experimental
+
+### Description
+
+This subroutine splits the extension off the last part of a path.
+The extension starts at the last dot in the last part and keeps the dot.
+
+### Syntax
+
+`call ` {f:subr}`split_ext` `(p, root, ext)`
+
+### Class
+Subroutine
+
+### Arguments
+
+`p`: A character string or `type(string_type)` containing the path to be split. It is an `intent(in)` argument.
+
+`root`: Everything before the extension. Either an allocatable character string or `type(string_type)`. It is an `intent(out)` argument.
+
+`ext`: The extension, including the dot. Either an allocatable character string or `type(string_type)`. It is an `intent(out)` argument.
+
+### Behavior
+
+- `root // ext` gives back `p`, without trailing blanks.
+- Only the last extension is split off: `archive.tar.gz` gives `archive.tar` and `.gz`.
+- A dot in a directory name is not an extension: `data.v2/run1` has no extension.
+- Leading dots in the last part do not start an extension: `.bashrc` has no extension.
+- If there is no extension, `ext` is empty.
+- The path-separators are the same as for `split_path`, but `p` is not normalized: `data.v2/` gives `data.v2/` and an empty `ext`.
+- It follows Python's `os.path.splitext`.
+
+### Return values
+
+The split path. `root` and `ext`.
+
+### Example
+
+```{literalinclude} ../../example/system/example_path_split_ext.f90
+:language: fortran
+```
