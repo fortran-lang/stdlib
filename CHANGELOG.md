@@ -4,6 +4,9 @@ Changes to the existing modules
   - Change in module `stdlib_math`
     - Added elemental `factorial` function using precomputed lookup tables
       [#864](https://github.com/fortran-lang/stdlib/issues/864)
+  - Change in module `stdlib_str2num`
+    - Fix `to_num` for real kinds dropping the exponent when the integer
+      part is longer than the digits read into the accumulator.
   - Change in module `stdlib_linalg_iterative_solvers`
     - Fix memory leak in `stdlib_solve_pcg`, `stdlib_solve_bicgstab` and
       `stdlib_solve_gmres`: the internal preconditioner operator was not

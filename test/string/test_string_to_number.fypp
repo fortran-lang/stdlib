@@ -112,6 +112,12 @@ contains
         call check(error, ucheck("5.405355598523852356954817904851589E-0002"))
         if (allocated(error)) return
 
+        call check(error, ucheck("12345678901234567890.5e-10"))
+        if (allocated(error)) return
+
+        call check(error, ucheck("1234567890123456789012345678901234567890.5e-30"))
+        if (allocated(error)) return
+
     contains
         logical function ucheck(s)
             character(*), intent(in) :: s
