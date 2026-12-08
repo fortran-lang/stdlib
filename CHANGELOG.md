@@ -1,6 +1,9 @@
 ## Unreleased
 
 Changes to the existing modules
+  - Change in module `stdlib_math`
+    - Added elemental `factorial` function using precomputed lookup tables
+      [#864](https://github.com/fortran-lang/stdlib/issues/864)
   - Change in module `stdlib_str2num`
     - Fix `to_num` for real kinds dropping the exponent when the integer
       part is longer than the digits read into the accumulator.

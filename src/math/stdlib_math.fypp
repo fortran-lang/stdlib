@@ -19,6 +19,7 @@ module stdlib_math
     public :: DEFAULT_LINSPACE_LENGTH, DEFAULT_LOGSPACE_BASE, DEFAULT_LOGSPACE_LENGTH
     public :: stdlib_meshgrid_ij, stdlib_meshgrid_xy
     public :: arange, arg, argd, argpi, deg2rad, rad2deg, is_close, all_close, diff, meshgrid
+    public :: factorial
 
     integer, parameter :: DEFAULT_LINSPACE_LENGTH = 100
     integer, parameter :: DEFAULT_LOGSPACE_LENGTH = 50
@@ -38,6 +39,42 @@ module stdlib_math
 
     !> Values for optional argument `indexing` of `meshgrid`
     integer, parameter :: stdlib_meshgrid_xy = 0, stdlib_meshgrid_ij = 1
+
+    !> Precomputed factorials 0! to 20! in int64 precision
+    integer(int64), parameter :: factorials_int64(0:20) = [ &
+        1_int64, &
+        1_int64, &
+        2_int64, &
+        6_int64, &
+        24_int64, &
+        120_int64, &
+        720_int64, &
+        5040_int64, &
+        40320_int64, &
+        362880_int64, &
+        3628800_int64, &
+        39916800_int64, &
+        479001600_int64, &
+        6227020800_int64, &
+        87178291200_int64, &
+        1307674368000_int64, &
+        20922789888000_int64, &
+        355687428096000_int64, &
+        6402373705728000_int64, &
+        121645100408832000_int64, &
+        2432902008176640000_int64  &
+    ]
+
+    !> Version: experimental
+    !>
+    !> Computes the factorial of a non-negative integer using precomputed
+    !> lookup tables.
+    !> (Specification: :doc:`/specs/stdlib_math`)
+    interface factorial
+        #:for k1 in INT_KINDS
+        module procedure factorial_${k1}$
+        #:endfor
+    end interface factorial
 
     interface clip
     #:for k1, t1 in IR_KINDS_TYPES
@@ -558,5 +595,28 @@ contains
         type(string_type) :: temp
         temp = lhs ; lhs = rhs ; rhs = temp
     end subroutine
+
+    #:for k1, upper in [('int8', 5), ('int16', 7), ('int32', 12), ('int64', 20)]
+    !> Computes n! for ${k1}$ integers (0 <= n <= ${upper}$).
+    elemental function factorial_${k1}$(n) result(res)
+        integer, parameter :: wp = ${k1}$
+        integer(wp), parameter :: upper = ${upper}$_wp
+        integer(wp), parameter :: factorials(0:upper) = int(factorials_int64(0:upper), kind=wp)
+
+        integer(wp), intent(in) :: n
+        integer(wp) :: res
+
+        if (n < 0_wp) then
+            res = -huge(0_wp)
+            return
+        else if (n > upper) then
+            res = huge(0_wp)
+            return
+        else
+            res = factorials(n)
+        end if
+    end function factorial_${k1}$
+
+    #:endfor
     
 end module stdlib_math

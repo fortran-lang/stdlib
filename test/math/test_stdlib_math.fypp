@@ -5,7 +5,7 @@
 module test_stdlib_math
     use testdrive, only : new_unittest, unittest_type, error_type, check, skip_test
     use stdlib_math, only: clip, swap, arg, argd, argpi, arange, is_close, all_close, diff, &
-                           arange, deg2rad, rad2deg
+                           arange, deg2rad, rad2deg, factorial
     use stdlib_kinds, only: int8, int16, int32, int64, sp, dp, xdp, qp
     implicit none
 
@@ -84,6 +84,7 @@ contains
             #:for k1 in INT_KINDS
             , new_unittest("arange-int-${k1}$", test_arange_int_${k1}$) &
             #:endfor
+            , new_unittest("factorial", test_factorial) &
             ]
 
     end subroutine collect_stdlib_math
@@ -757,6 +758,38 @@ contains
     end subroutine test_arange_int_${k1}$
     #:endfor
         
+
+    subroutine test_factorial(error)
+        type(error_type), allocatable, intent(out) :: error
+        integer :: i
+
+        #:for k1, upper in [('int8', 5), ('int16', 7), ('int32', 12), ('int64', 20)]
+        call check(error, factorial(0_${k1}$), 1_${k1}$, &
+                   "factorial(0_${k1}$) should be 1")
+        if (allocated(error)) return
+
+        do i = 1, ${upper}$
+            call check(error, factorial(int(i, ${k1}$)), &
+                       int(i, ${k1}$) * factorial(int(i - 1, ${k1}$)), &
+                       "factorial ${k1}$ recurrence check failed")
+            if (allocated(error)) return
+        end do
+
+        call check(error, factorial(-1_${k1}$), -huge(0_${k1}$), &
+                   "factorial(-1_${k1}$) should return -huge")
+        if (allocated(error)) return
+        call check(error, factorial(int(${upper}$ + 1, ${k1}$)), huge(0_${k1}$), &
+                   "factorial(${upper}$ + 1_${k1}$) should return huge")
+        if (allocated(error)) return
+        #:endfor
+
+        call check(error, all(factorial([0_int32, 3_int32, 5_int32]) == [1_int32, 6_int32, 120_int32]), &
+                   "elemental factorial int32 array check failed")
+        if (allocated(error)) return
+        call check(error, all(factorial([0_int64, 4_int64, 10_int64]) == [1_int64, 24_int64, 3628800_int64]), &
+                   "elemental factorial int64 array check failed")
+        if (allocated(error)) return
+    end subroutine test_factorial
 
 end module test_stdlib_math
 
