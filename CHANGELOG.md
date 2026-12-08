@@ -1,9 +1,8 @@
 ## Unreleased
 
 Changes to the existing modules
-  - Change in module `stdlib_constants`
-    - Added precomputed factorial constants `factorials_int32`, `factorials_int64`,
-      and elemental `factorial` interface
+  - Change in module `stdlib_math`
+    - Added elemental `factorial` function using precomputed lookup tables
       [#864](https://github.com/fortran-lang/stdlib/issues/864)
   - Change in module `stdlib_linalg_iterative_solvers`
     - Fix memory leak in `stdlib_solve_pcg`, `stdlib_solve_bicgstab` and
