@@ -4,6 +4,10 @@ Changes to the existing modules
   - Change in module `stdlib_str2num`
     - Fix `to_num` for real kinds dropping the exponent when the integer
       part is longer than the digits read into the accumulator.
+    - Fix `to_num` for real kinds losing digits, or returning zero, when the
+      number starts with many zeros, such as `0.000000000000000001234567`. In
+      double precision, `to_num` now reads at most 18 digits, so 19-digit numbers
+      such as `0.99999999999999999999` no longer overflow.
   - Change in module `stdlib_linalg_iterative_solvers`
     - Fix memory leak in `stdlib_solve_pcg`, `stdlib_solve_bicgstab` and
       `stdlib_solve_gmres`: the internal preconditioner operator was not
