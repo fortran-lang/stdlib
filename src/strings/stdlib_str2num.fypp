@@ -281,11 +281,11 @@ module stdlib_str2num
         real(wp), parameter :: expbase(nwnb+nfnb) = [whole_number_base, fractional_base]
 
         integer(int8)  :: sign, sige !! sign of integer number and exponential
-        integer, parameter :: maxdpt = 18 !! Maximum number of digits to read on int_wp, 19 digits can overflow int64
+        integer, parameter :: maxdpt = 19 !! Maximum depth to read values on int_wp
         integer(wp) :: int_wp !! long integer to capture fractional part
         integer     :: i_exp !! integer to capture whole number part
         integer     :: exp_aux
-        integer(int8)  :: i, pP, pE, val , resp, icnt
+        integer(int8)  :: i, pP, pE, val , resp
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -324,12 +324,10 @@ module stdlib_str2num
             end if
         end do
         int_wp = 0
-        icnt = 0 ! the decimal point does not count in the digit budget
-        do i = p, len(s)
+        do i = p, min(maxdpt+p-1,len(s))
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
-                if( icnt == maxdpt ) exit
-                icnt = icnt + 1
+                if( int_wp > (huge(int_wp)-val)/10 ) exit ! a 19th digit may not fit in int64
                 int_wp = int_wp*10 + val
             else if( val == period ) then
                 pP = i
