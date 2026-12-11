@@ -264,7 +264,7 @@ contains
 
     subroutine fill_other_half_${s}$(index_save, data_save, j, half_nnz, symmetry, is_pattern)
         integer, intent(inout) :: index_save(:, :)
-        ${t}$, intent(inout) :: data_save(:)
+        ${t}$, allocatable, intent(inout) :: data_save(:)
         integer, intent(in) :: half_nnz, symmetry
         integer, intent(inout) :: j
         logical, intent(in) :: is_pattern
