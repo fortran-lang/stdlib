@@ -1203,7 +1203,7 @@ Experimental
 ### Description
 
 This subroutine splits the extension off the last part of a path.
-The extension starts at the last dot in the last part and keeps the dot.
+The extension starts at the last dot in the last part of the path and keeps the dot.
 
 ### Syntax
 
@@ -1218,7 +1218,7 @@ Subroutine
 
 `root`: Everything before the extension. Either an allocatable character string or `type(string_type)`. It is an `intent(out)` argument.
 
-`ext`: The extension, including the dot. Either an allocatable character string or `type(string_type)`. It is an `intent(out)` argument.
+`ext`: The extension, including the dot, or an empty string if there is none. Either an allocatable character string or `type(string_type)`. It is an `intent(out)` argument.
 
 ### Behavior
 
@@ -1228,11 +1228,10 @@ Subroutine
 - Leading dots in the last part do not start an extension: `.bashrc` has no extension.
 - If there is no extension, `ext` is empty.
 - The path-separators are the same as for `split_path`, but `p` is not normalized: `data.v2/` gives `data.v2/` and an empty `ext`.
-- It follows Python's `os.path.splitext`.
 
 ### Return values
 
-The split path. `root` and `ext`.
+The path split between `root` and the extension `ext`.
 
 ### Example
 

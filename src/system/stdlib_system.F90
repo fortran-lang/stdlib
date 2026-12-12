@@ -905,10 +905,10 @@ interface split_ext
     !! (Specification: :doc:`/specs/stdlib_system`)
     !!
     !!## Description
-    !! The extension starts at the last dot in the last component and keeps the dot
-    !! Leading dots in the last component do not start an extension
-    !! If there is no extension, `ext` is empty
-    !! `root // ext` gives back the path without trailing blanks
+    !! The extension starts at the last dot in the last component and keeps the dot.
+    !! Leading dots in the last component do not start an extension.
+    !! If there is no extension, `ext` is empty.
+    !! `root // ext` gives back the path without trailing blanks.
     module subroutine split_ext_char(p, root, ext)
         character(*), intent(in) :: p
         character(:), allocatable, intent(out) :: root, ext
