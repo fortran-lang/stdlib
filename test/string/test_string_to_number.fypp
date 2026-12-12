@@ -1,7 +1,7 @@
 #: include "common.fypp"
 module test_string_to_number
     use stdlib_kinds, only: sp, dp, xdp, qp, int8, int16, int32, int64
-    use stdlib_str2num, only: to_num, to_num_base
+    use stdlib_str2num, only: to_num, to_num_base, to_num_from_stream
     use testdrive, only : new_unittest, unittest_type, error_type, check
     implicit none
     
@@ -15,7 +15,8 @@ contains
         testsuite = [ &
             new_unittest("to_sp", test_to_sp), &
             new_unittest("to_dp", test_to_dp), &
-            new_unittest("to_num_base", test_to_num_base) &
+            new_unittest("to_num_base", test_to_num_base), &
+            new_unittest("to_num_from_stream", test_to_num_from_stream) &
 #:if WITH_QP
             , new_unittest("to_qp", test_to_qp) &
 #:endif
@@ -116,6 +117,18 @@ contains
         if (allocated(error)) return
 
         call check(error, ucheck("1234567890123456789012345678901234567890.5e-30"))
+        if (allocated(error)) return
+
+        call check(error, ucheck("0.000000000000000001234567"))
+        if (allocated(error)) return
+
+        call check(error, ucheck("000000000000000000001.5"))
+        if (allocated(error)) return
+
+        call check(error, ucheck("0.99999999999999999999"))
+        if (allocated(error)) return
+
+        call check(error, ucheck("9999999999999999999"))
         if (allocated(error)) return
 
     contains
@@ -238,6 +251,21 @@ contains
 
         call to_num_base("2147483648", value, position, status)
         call check(error, status /= 0_int8)
+    end subroutine
+
+    subroutine test_to_num_from_stream(error)
+        type(error_type), allocatable, intent(out) :: error
+        character(len=200), target :: buffer !! longer than huge(0_int8)
+        character(len=:), pointer :: stream
+        real(dp) :: value
+
+        buffer = "0.12345678901234567 -25.0E-1"
+        stream => buffer
+        value = to_num_from_stream(stream, value)
+        call check(error, abs(value - 0.12345678901234567_dp) <= epsilon(value))
+        if (allocated(error)) return
+        value = to_num_from_stream(stream, value)
+        call check(error, abs(value + 2.5_dp) <= 4*epsilon(value))
     end subroutine
 
 end module test_string_to_number

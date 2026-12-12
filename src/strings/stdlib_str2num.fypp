@@ -193,6 +193,19 @@ module stdlib_str2num
         !----------------------------------------------
         ! read whole and fractional number in a single integer
         pP = 127
+        ! Skip leading zeros, also those right after the decimal point:
+        ! they hold no significant digit and must not use up maxdpt
+        do while( p<len(s) )
+            val = iachar(s(p:p))-digit_0
+            if( val == 0 ) then
+                p = p + 1
+            else if( val == period .and. pP == 127 ) then
+                pP = p
+                p = p + 1
+            else
+                exit
+            end if
+        end do
         int_wp = 0
         do i = p, min(maxdpt+p-1,len(s))
             val = iachar(s(i:i))-digit_0
@@ -297,10 +310,24 @@ module stdlib_str2num
         !----------------------------------------------
         ! read whole and fractional number in a single integer
         pP = 127
+        ! Skip leading zeros, also those right after the decimal point:
+        ! they hold no significant digit and must not use up maxdpt
+        do while( p<len(s) )
+            val = iachar(s(p:p))-digit_0
+            if( val == 0 ) then
+                p = p + 1
+            else if( val == period .and. pP == 127 ) then
+                pP = p
+                p = p + 1
+            else
+                exit
+            end if
+        end do
         int_wp = 0
         do i = p, min(maxdpt+p-1,len(s))
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
+                if( int_wp > (huge(int_wp)-val)/10 ) exit ! a 19th digit may not fit in int64
                 int_wp = int_wp*10 + val
             else if( val == period ) then
                 pP = i
@@ -402,6 +429,19 @@ module stdlib_str2num
         !----------------------------------------------
         ! read whole and fractional number using two int64 values
         pP = 127
+        ! Skip leading zeros, also those right after the decimal point:
+        ! they hold no significant digit and must not use up maxdpt
+        do while( p<len(s) )
+            val = iachar(s(p:p))-digit_0
+            if( val == 0 ) then
+                p = p + 1
+            else if( val == period .and. pP == 127 ) then
+                pP = p
+                p = p + 1
+            else
+                exit
+            end if
+        end do
         int_dp1 = 0
         int_dp2 = 0
         icount = 0
@@ -525,6 +565,19 @@ module stdlib_str2num
         !----------------------------------------------
         ! read whole and fractional number using two int64 values
         pP = 127
+        ! Skip leading zeros, also those right after the decimal point:
+        ! they hold no significant digit and must not use up maxdpt
+        do while( p<len(s) )
+            val = iachar(s(p:p))-digit_0
+            if( val == 0 ) then
+                p = p + 1
+            else if( val == period .and. pP == 127 ) then
+                pP = p
+                p = p + 1
+            else
+                exit
+            end if
+        end do
         int_dp1 = 0
         int_dp2 = 0
         icount = 0
