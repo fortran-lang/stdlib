@@ -24,6 +24,8 @@ Changes to the existing modules
   - Change in module `stdlib_system`
     - Added `set_environment_variable` and `delete_environment_variable`
       [#1187](https://github.com/fortran-lang/stdlib/issues/1187)
+    - Added `split_ext` to split the extension off a path
+      [#1261](https://github.com/fortran-lang/stdlib/issues/1261)
 
 Changes to the existing build system
   - Added configuration and CI workflow for automating release notes generation
