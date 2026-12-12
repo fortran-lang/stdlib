@@ -792,7 +792,7 @@ contains
 
     subroutine fill_other_half_sp(index_save, data_save, j, half_nnz, symmetry, is_pattern)
         integer, intent(inout) :: index_save(:, :)
-        real(sp), intent(inout) :: data_save(:)
+        real(sp), allocatable, intent(inout) :: data_save(:)
         integer, intent(in) :: half_nnz, symmetry
         integer, intent(inout) :: j
         logical, intent(in) :: is_pattern
@@ -898,7 +898,7 @@ contains
 
     subroutine fill_other_half_dp(index_save, data_save, j, half_nnz, symmetry, is_pattern)
         integer, intent(inout) :: index_save(:, :)
-        real(dp), intent(inout) :: data_save(:)
+        real(dp), allocatable, intent(inout) :: data_save(:)
         integer, intent(in) :: half_nnz, symmetry
         integer, intent(inout) :: j
         logical, intent(in) :: is_pattern
@@ -1008,7 +1008,7 @@ contains
 
     subroutine fill_other_half_csp(index_save, data_save, j, half_nnz, symmetry, is_pattern)
         integer, intent(inout) :: index_save(:, :)
-        complex(sp), intent(inout) :: data_save(:)
+        complex(sp), allocatable, intent(inout) :: data_save(:)
         integer, intent(in) :: half_nnz, symmetry
         integer, intent(inout) :: j
         logical, intent(in) :: is_pattern
@@ -1146,7 +1146,7 @@ contains
 
     subroutine fill_other_half_cdp(index_save, data_save, j, half_nnz, symmetry, is_pattern)
         integer, intent(inout) :: index_save(:, :)
-        complex(dp), intent(inout) :: data_save(:)
+        complex(dp), allocatable, intent(inout) :: data_save(:)
         integer, intent(in) :: half_nnz, symmetry
         integer, intent(inout) :: j
         logical, intent(in) :: is_pattern
@@ -1285,7 +1285,7 @@ contains
 
     subroutine fill_other_half_int8(index_save, data_save, j, half_nnz, symmetry, is_pattern)
         integer, intent(inout) :: index_save(:, :)
-        integer(int8), intent(inout) :: data_save(:)
+        integer(int8), allocatable, intent(inout) :: data_save(:)
         integer, intent(in) :: half_nnz, symmetry
         integer, intent(inout) :: j
         logical, intent(in) :: is_pattern
@@ -1396,7 +1396,7 @@ contains
 
     subroutine fill_other_half_int16(index_save, data_save, j, half_nnz, symmetry, is_pattern)
         integer, intent(inout) :: index_save(:, :)
-        integer(int16), intent(inout) :: data_save(:)
+        integer(int16), allocatable, intent(inout) :: data_save(:)
         integer, intent(in) :: half_nnz, symmetry
         integer, intent(inout) :: j
         logical, intent(in) :: is_pattern
@@ -1507,7 +1507,7 @@ contains
 
     subroutine fill_other_half_int32(index_save, data_save, j, half_nnz, symmetry, is_pattern)
         integer, intent(inout) :: index_save(:, :)
-        integer(int32), intent(inout) :: data_save(:)
+        integer(int32), allocatable, intent(inout) :: data_save(:)
         integer, intent(in) :: half_nnz, symmetry
         integer, intent(inout) :: j
         logical, intent(in) :: is_pattern
@@ -1618,7 +1618,7 @@ contains
 
     subroutine fill_other_half_int64(index_save, data_save, j, half_nnz, symmetry, is_pattern)
         integer, intent(inout) :: index_save(:, :)
-        integer(int64), intent(inout) :: data_save(:)
+        integer(int64), allocatable, intent(inout) :: data_save(:)
         integer, intent(in) :: half_nnz, symmetry
         integer, intent(inout) :: j
         logical, intent(in) :: is_pattern
