@@ -73,6 +73,7 @@ stdlib_random
 stdlib_selection
 stdlib_sorting
 stdlib_sparse
+stdlib_spatial
 stdlib_specialfunctions
 stdlib_specialfunctions_activations
 stdlib_specialfunctions_gamma
