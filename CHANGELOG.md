@@ -10,6 +10,10 @@ Changes to the existing modules
       deallocated when `M` is not passed. The operator pointer is no longer
       shared between calls.
       [#1254](https://github.com/fortran-lang/stdlib/issues/1254)
+  - Change in module `stdlib_linalg`
+    - Fix `lstsq` and `weighted_lstsq` returning an error for under-determined
+      systems, and `solve_lstsq` returning wrong values when `x` has more rows
+      than `b` and there are several right-hand sides.
   - Change in module `stdlib_hashmaps`
     - Fix memory leak in `chaining_hashmap_type` `remove`: a map entry was
       allocated and immediately orphaned on every call.
