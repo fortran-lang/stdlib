@@ -502,8 +502,9 @@ module stdlib_str2num
                 v = sign*(int_dp1 + int_dp2*fractional_base(icount-maxdpt))
                 exp_aux = exp_aux+icount-maxdpt
             end if
-            ! In two steps: 10**exp_aux alone can underflow when v does not
-            v = v*10._wp**real(exp_aux/2,wp)*10._wp**real(exp_aux-exp_aux/2,wp)
+            ! In two steps: 10**exp_aux alone can underflow when v does not.
+            ! Integer exponents, because powl is less accurate on some systems (macOS on Intel).
+            v = v*10._wp**(exp_aux/2)*10._wp**(exp_aux-exp_aux/2)
         end if
         stat = 0
     end subroutine
