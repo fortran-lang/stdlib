@@ -131,6 +131,12 @@ contains
         call check(error, ucheck("9999999999999999999"))
         if (allocated(error)) return
 
+        call check(error, ucheck("1e-310"))
+        if (allocated(error)) return
+
+        call check(error, ucheck("3.456789012345678e-308"))
+        if (allocated(error)) return
+
     contains
         logical function ucheck(s)
             character(*), intent(in) :: s

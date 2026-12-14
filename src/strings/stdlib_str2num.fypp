@@ -168,7 +168,8 @@ module stdlib_str2num
         integer(dp) :: int_wp !! long integer to capture fractional part
         integer     :: i_exp !! integer to capture whole number part
         integer     :: exp_aux
-        integer(int8)  :: i, pP, pE, val , resp
+        integer(int8)  :: i, pP, pE, val , resp, ndigits
+        logical :: started
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -194,18 +195,24 @@ module stdlib_str2num
         ! read whole and fractional number in a single integer
         pP = 127
         int_wp = 0
+        ndigits = 0
+        started = .false.
         i = p
-        do while( i <= min(maxdpt+p-1,len(s)) )
+        do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
-                int_wp = int_wp*10 + val
-            else if( val == period ) then
+                if( val /= 0 ) started = .true. ! leading zeros are not counted
+                if( started ) then
+                    if( ndigits == maxdpt-1 ) exit
+                    ndigits = ndigits + 1
+                    int_wp = int_wp*10 + val
+                end if
+            else if( val == period .and. pP == 127 ) then
                 pP = i
             else
                 exit
             end if
             i = i + 1
-            if( int_wp == 0 ) p = i ! leading zeros must not use up maxdpt
         end do
         pE = i ! Fix the exponent position
         do while( i<=len(s) )
@@ -275,7 +282,8 @@ module stdlib_str2num
         integer(wp) :: int_wp !! long integer to capture fractional part
         integer     :: i_exp !! integer to capture whole number part
         integer     :: exp_aux
-        integer(int8)  :: i, pP, pE, val , resp
+        integer(int8)  :: i, pP, pE, val , resp, ndigits
+        logical :: started
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -301,19 +309,24 @@ module stdlib_str2num
         ! read whole and fractional number in a single integer
         pP = 127
         int_wp = 0
+        ndigits = 0
+        started = .false.
         i = p
-        do while( i <= min(maxdpt+p-1,len(s)) )
+        do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
-                if( int_wp > (huge(int_wp)-val)/10 ) exit ! a 19th digit may not fit in int64
-                int_wp = int_wp*10 + val
-            else if( val == period ) then
+                if( val /= 0 ) started = .true. ! leading zeros are not counted
+                if( started ) then
+                    if( ndigits == maxdpt-1 ) exit
+                    ndigits = ndigits + 1
+                    int_wp = int_wp*10 + val
+                end if
+            else if( val == period .and. pP == 127 ) then
                 pP = i
             else
                 exit
             end if
             i = i + 1
-            if( int_wp == 0 ) p = i ! leading zeros must not use up maxdpt
         end do
         pE = i ! Fix the exponent position
         do while( i<=len(s) )
@@ -356,7 +369,9 @@ module stdlib_str2num
         if( exp_aux>0 .and. exp_aux<=nwnb+nfnb ) then
             v = sign*int_wp*expbase(exp_aux)
         else
-            v = sign*int_wp*10._wp**(sige*i_exp-resp+1)
+            ! In two steps: 10**exp_aux alone can underflow when v does not
+            exp_aux = sige*i_exp-resp+1
+            v = sign*int_wp*10._wp**real(exp_aux/2,wp)*10._wp**real(exp_aux-exp_aux/2,wp)
         end if
         stat = 0
     end subroutine
@@ -384,7 +399,8 @@ module stdlib_str2num
         integer(dp) :: int_dp1, int_dp2 !! long integers to capture whole and fractional part
         integer     :: i_exp !! integer to capture exponent number
         integer     :: exp_aux
-        integer(int8)  :: i, pP, pE, val , resp, icount, aux
+        integer(int8)  :: i, pP, pE, val , resp, icount
+        logical :: started
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -412,25 +428,27 @@ module stdlib_str2num
         int_dp1 = 0
         int_dp2 = 0
         icount = 0
-        aux = 1
+        started = .false.
         i = p
-        do while( i <= min(2*maxdpt+p-1,len(s)) )
+        do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
-                if( val > 0 .or. icount > 0 ) icount = icount + 1
-                if( icount<=maxdpt ) then
-                    int_dp1 = int_dp1*10 + val
-                else if( icount<=2*maxdpt ) then
-                    int_dp2 = int_dp2*10 + val
+                if( val /= 0 ) started = .true. ! leading zeros are not counted
+                if( started ) then
+                    if( icount == 2*maxdpt ) exit
+                    icount = icount + 1
+                    if( icount<=maxdpt ) then
+                        int_dp1 = int_dp1*10 + val
+                    else
+                        int_dp2 = int_dp2*10 + val
+                    end if
                 end if
-            else if( val == period ) then
+            else if( val == period .and. pP == 127 ) then
                 pP = i
-                aux = 0
             else
                 exit
             end if
             i = i + 1
-            if( icount == 0 ) p = i ! leading zeros must not use up maxdpt
         end do
         pE = i ! Fix the exponent position
         do while( i<=len(s) )
@@ -477,11 +495,15 @@ module stdlib_str2num
                 v = sign*(int_dp1 + int_dp2*fractional_base(icount-maxdpt)) *expbase(exp_aux-icount+maxdpt)
             end if
         else
+            exp_aux = sige*i_exp-resp+1
             if(icount<=maxdpt) then
-                v = sign*(int_dp1) *10._wp**(sige*i_exp-resp+1)
+                v = sign*int_dp1
             else
-                v = sign*(int_dp1 + int_dp2*fractional_base(icount-maxdpt)) *10._wp**(sige*i_exp-resp+1+icount-maxdpt)
+                v = sign*(int_dp1 + int_dp2*fractional_base(icount-maxdpt))
+                exp_aux = exp_aux+icount-maxdpt
             end if
+            ! In two steps: 10**exp_aux alone can underflow when v does not
+            v = v*10._wp**real(exp_aux/2,wp)*10._wp**real(exp_aux-exp_aux/2,wp)
         end if
         stat = 0
     end subroutine
@@ -510,7 +532,8 @@ module stdlib_str2num
         integer(dp) :: int_dp1, int_dp2 !! long integers to capture whole and fractional part
         integer     :: i_exp !! integer to capture exponent number
         integer     :: exp_aux
-        integer(int8)  :: i, pP, pE, val , resp, icount, aux
+        integer(int8)  :: i, pP, pE, val , resp, icount
+        logical :: started
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -538,25 +561,27 @@ module stdlib_str2num
         int_dp1 = 0
         int_dp2 = 0
         icount = 0
-        aux = 1
+        started = .false.
         i = p
-        do while( i <= min(2*maxdpt+p-1,len(s)) )
+        do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
-                if( val > 0 .or. icount > 0 ) icount = icount + 1
-                if( icount<=maxdpt ) then
-                    int_dp1 = int_dp1*10 + val
-                else if( icount<=2*maxdpt ) then
-                    int_dp2 = int_dp2*10 + val
+                if( val /= 0 ) started = .true. ! leading zeros are not counted
+                if( started ) then
+                    if( icount == 2*maxdpt ) exit
+                    icount = icount + 1
+                    if( icount<=maxdpt ) then
+                        int_dp1 = int_dp1*10 + val
+                    else
+                        int_dp2 = int_dp2*10 + val
+                    end if
                 end if
-            else if( val == period ) then
+            else if( val == period .and. pP == 127 ) then
                 pP = i
-                aux = 0
             else
                 exit
             end if
             i = i + 1
-            if( icount == 0 ) p = i ! leading zeros must not use up maxdpt
         end do
         pE = i ! Fix the exponent position
         do while( i<=len(s) )
@@ -603,11 +628,15 @@ module stdlib_str2num
                 v = sign*(int_dp1 + int_dp2*fractional_base(icount-maxdpt)) *expbase(exp_aux-icount+maxdpt)
             end if
         else
+            exp_aux = sige*i_exp-resp+1
             if(icount<=maxdpt) then
-                v = sign*(int_dp1) *10._wp**(sige*i_exp-resp+1)
+                v = sign*int_dp1
             else
-                v = sign*(int_dp1 + int_dp2*fractional_base(icount-maxdpt)) *10._wp**(sige*i_exp-resp+1+icount-maxdpt)
+                v = sign*(int_dp1 + int_dp2*fractional_base(icount-maxdpt))
+                exp_aux = exp_aux+icount-maxdpt
             end if
+            ! In two steps: 10**exp_aux alone can underflow when v does not
+            v = v*10._wp**real(exp_aux/2,wp)*10._wp**real(exp_aux-exp_aux/2,wp)
         end if
         stat = 0
     end subroutine
