@@ -20,9 +20,20 @@ C_PREPROCESSED = (
     "test_sorting"
 )
 
+BATCH_EXAMPLE = 'example_mnorm_batch.f90'
+EXAMPLE_TEMP = os.path.join('example', 'linalg', 'temp')
+
+def remove_generated_example(folder, name):
+    path = os.path.join(folder, name)
+    if os.path.isfile(path):
+        os.remove(path)
+
+
 def clean_temp_folders():
-    """remove the 'temp' folders holding preprocessed files under src and test.
-    """
+    """Remove generated sources and staged examples from previous runs."""
+    # Earlier builds generated the single-matrix program in this folder too.
+    remove_generated_example(EXAMPLE_TEMP, 'example_mnorm.f90')
+    remove_generated_example(EXAMPLE_TEMP, BATCH_EXAMPLE)
     for folder in ('src', 'test'):
         for root, dirs, _ in os.walk(folder):
             if 'temp' in dirs:
@@ -61,6 +72,11 @@ def pre_process_fypp(args):
     # Remove generated 'temp' folders from previous runs, so that files from
     # older versions of stdlib cannot linger and clash with the new ones
     clean_temp_folders()
+
+    # fpm discovers every program under example/, so stage only supported examples.
+    if args.maxrank >= 4:
+        os.makedirs(EXAMPLE_TEMP, exist_ok=True)
+        shutil.copy2(os.path.join('doc/examples', BATCH_EXAMPLE), EXAMPLE_TEMP)
 
     # Create destination folders for preprocessing
     os.makedirs('src'+os.sep+'temp', exist_ok=True)
@@ -115,6 +131,8 @@ def deploy_stdlib_fpm(with_ilp64):
     recursive_copy('include')
     recursive_copy('src')
     recursive_copy('test')
+    # A previous deployment may have included the higher-rank example.
+    remove_generated_example(os.path.join(base_folder, 'example'), BATCH_EXAMPLE)
     recursive_copy('example')
     for file in ['.gitignore','fpm.toml','LICENSE','VERSION']:
         shutil.copy2(file, base_folder+os.sep+file)
