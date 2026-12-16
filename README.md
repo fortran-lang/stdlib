@@ -115,6 +115,11 @@ Intel Parallel Studio XE | 16, 17, 18 | OpenSUSE | x86_64 | failed to compile
 
 Please share your experience with successful and failing builds for compiler/platform/architecture combinations not covered above.
 
+The experimental `NVIDIA HPC SDK NG beta` workflow tests the 26.11 NG beta on
+Linux x86_64 with `nvfortran` and `nvc`, disabling XDP and QP and using bundled
+BLAS/LAPACK. This CPU-only build does not use CUDA or exercise a GPU. The beta
+download and results are not a claim of compiler support.
+
 
 ### Build with CMake
 
