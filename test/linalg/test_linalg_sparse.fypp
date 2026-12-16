@@ -35,6 +35,7 @@ contains
             new_unittest('ell', test_ell),  &
             new_unittest('sellc', test_sellc),  &
             new_unittest('symmetries', test_symmetries), &
+            new_unittest('symmetries_missing_diagonal', test_symmetries_missing_diagonal), &
             new_unittest('diagonal', test_diagonal), &
             new_unittest('add_get_values', test_add_get_values),  &
             new_unittest('at_symmetric', test_at_symmetric),  &
@@ -865,6 +866,89 @@ contains
             call spmv(ELL_upper, vec_x, vec_y, op=sparse_op_transpose)
             call check(error, all(vec_y == vec_y_ref), "error in ELL upper ${s1}$ transpose spmv")
             if (allocated(error)) return
+        end block
+        #:endfor
+    end subroutine
+
+    subroutine test_symmetries_missing_diagonal(error)
+        !> Error handling
+        type(error_type), allocatable, intent(out) :: error
+        #:for k1, t1, s1 in (BSR_KINDS_TYPES)
+        block
+            integer, parameter :: wp = ${k1}$
+            integer, parameter :: ndim = 5
+            #:if t1.startswith('complex')
+            character(1), parameter :: ops(3) = [sparse_op_none, sparse_op_transpose, sparse_op_hermitian]
+            ${t1}$, parameter :: scale = (1._wp, 2._wp)
+            #:else
+            character(1), parameter :: ops(2) = [sparse_op_none, sparse_op_transpose]
+            ${t1}$, parameter :: scale = 1._wp
+            #:endif
+            type(COO_${s1}$_type) :: COO
+            type(CSR_${s1}$_type) :: CSR
+            type(CSC_${s1}$_type) :: CSC
+            type(ELL_${s1}$_type) :: ELL
+            ${t1}$ :: dense(ndim,ndim), dense_tri(ndim,ndim)
+            ${t1}$ :: vec_x(2,ndim), vec_y(2,ndim), vec_y_ref(2,ndim)
+            integer :: storage, i, j, k
+            logical :: ok(6)
+
+            ! symmetric, no diagonal entry in rows 1, 3 and 5
+            dense = scale * transpose(reshape(real([0,2,0,8,0, &
+                                                    2,3,4,0,0, &
+                                                    0,4,0,6,0, &
+                                                    8,0,6,7,9, &
+                                                    0,0,0,9,0], kind=wp), [ndim,ndim]))
+            vec_x(1,:) = real([1,2,3,4,5], kind=wp)
+            vec_x(2,:) = real([5,3,1,2,4], kind=wp)
+
+            do storage = sparse_lower, sparse_upper
+                dense_tri = dense
+                do j = 1, ndim
+                    do i = 1, ndim
+                        if( storage == sparse_lower .and. i < j ) dense_tri(i,j) = zero_${s1}$
+                        if( storage == sparse_upper .and. i > j ) dense_tri(i,j) = zero_${s1}$
+                    end do
+                end do
+
+                call dense2coo(dense_tri, COO)
+                COO%storage = storage
+                call coo2csr(COO, CSR)
+                call coo2csc(COO, CSC)
+                call csr2ell(CSR, ELL)
+
+                do k = 1, size(ops)
+                    vec_y_ref = matmul(vec_x, dense)
+                    #:if t1.startswith('complex')
+                    if( ops(k) == sparse_op_hermitian ) vec_y_ref = matmul(vec_x, conjg(dense))
+                    #:endif
+                    vec_y_ref = 2 * vec_y_ref - 1
+
+                    vec_y = one_${s1}$
+                    call spmv(COO, vec_x(1,:), vec_y(1,:), alpha=2*one_${s1}$, beta=-one_${s1}$, op=ops(k))
+                    ok(1) = all(vec_y(1,:) == vec_y_ref(1,:))
+                    vec_y = one_${s1}$
+                    call spmv(ELL, vec_x(1,:), vec_y(1,:), alpha=2*one_${s1}$, beta=-one_${s1}$, op=ops(k))
+                    ok(2) = all(vec_y(1,:) == vec_y_ref(1,:))
+                    vec_y = one_${s1}$
+                    call spmv(CSR, vec_x(1,:), vec_y(1,:), alpha=2*one_${s1}$, beta=-one_${s1}$, op=ops(k))
+                    ok(3) = all(vec_y(1,:) == vec_y_ref(1,:))
+                    vec_y = one_${s1}$
+                    call spmv(CSR, vec_x, vec_y, alpha=2*one_${s1}$, beta=-one_${s1}$, op=ops(k))
+                    ok(4) = all(vec_y == vec_y_ref)
+                    vec_y = one_${s1}$
+                    call spmv(CSC, vec_x(1,:), vec_y(1,:), alpha=2*one_${s1}$, beta=-one_${s1}$, op=ops(k))
+                    ok(5) = all(vec_y(1,:) == vec_y_ref(1,:))
+                    vec_y = one_${s1}$
+                    call spmv(CSC, vec_x, vec_y, alpha=2*one_${s1}$, beta=-one_${s1}$, op=ops(k))
+                    ok(6) = all(vec_y == vec_y_ref)
+
+                    call check(error, all(ok), "error in ${s1}$ symmetric spmv, storage "//char(48+storage)// &
+                        " op "//ops(k)//", COO/ELL/CSR/CSR 2d/CSC/CSC 2d: "//merge('T','F',ok(1))//merge('T','F',ok(2))// &
+                        merge('T','F',ok(3))//merge('T','F',ok(4))//merge('T','F',ok(5))//merge('T','F',ok(6)))
+                    if (allocated(error)) return
+                end do
+            end do
         end block
         #:endfor
     end subroutine
