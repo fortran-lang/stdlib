@@ -23,7 +23,7 @@ program example_equality_operator
   res = (stringlist == ["#4", "#3", "#2", "#1"])
 ! res <-- .true.
 
-  print'(a)', stringlist == ["#4", "#3", "#1"]
+  print'(l1)', stringlist == ["#4", "#3", "#1"]
 ! .false.
 
 end program example_equality_operator
