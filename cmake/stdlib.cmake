@@ -89,6 +89,7 @@ function(configure_stdlib_target target_name regular_sources_var fypp_files_var 
       # they also build under a strict -std=c99, but keeping the extensions on
       # avoids hiding platform APIs on MinGW and Darwin.
       C_STANDARD 99
+      C_STANDARD_REQUIRED ON
     )
 
     if(CMAKE_Fortran_COMPILER_ID STREQUAL GNU AND CMAKE_Fortran_COMPILER_VERSION VERSION_LESS 10.0)
