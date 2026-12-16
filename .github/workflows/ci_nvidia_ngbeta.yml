@@ -3,6 +3,7 @@ name: NVIDIA HPC SDK NG beta
 on:
   push:
     branches: [nvidia-llvm-test]
+  pull_request:
   workflow_dispatch:
 
 permissions:
