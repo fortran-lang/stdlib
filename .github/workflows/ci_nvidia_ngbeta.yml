@@ -34,7 +34,7 @@ jobs:
 
       - name: Setup NVIDIA HPC SDK NG beta
         id: setup-fortran
-        uses: fortran-lang/setup-fortran@v2.0.0-beta.19
+        uses: fortran-lang/setup-fortran@v2.0.0-beta.20
         with:
           compiler: nvfortran-ng
           version: "26.11ng"
