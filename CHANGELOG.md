@@ -10,6 +10,10 @@ Changes to the existing modules
       deallocated when `M` is not passed. The operator pointer is no longer
       shared between calls.
       [#1254](https://github.com/fortran-lang/stdlib/issues/1254)
+    - Fix `stdlib_solve_cg`, `stdlib_solve_pcg`, `stdlib_solve_bicgstab` and
+      `stdlib_solve_gmres` requiring an executable stack with gfortran: the
+      wrappers no longer use internal procedures as callbacks.
+      [#1274](https://github.com/fortran-lang/stdlib/issues/1274)
   - Change in module `stdlib_hashmaps`
     - Fix memory leak in `chaining_hashmap_type` `remove`: a map entry was
       allocated and immediately orphaned on every call.
