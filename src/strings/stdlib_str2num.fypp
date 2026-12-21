@@ -169,7 +169,6 @@ module stdlib_str2num
         integer     :: i_exp !! integer to capture whole number part
         integer     :: exp_aux
         integer(int8)  :: i, pP, pE, val , resp, ndigits
-        logical :: started
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -196,17 +195,13 @@ module stdlib_str2num
         pP = 127
         int_wp = 0
         ndigits = 0
-        started = .false.
         i = p
         do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
-                if( val /= 0 ) started = .true. ! leading zeros are not counted
-                if( started ) then
-                    if( ndigits == maxdpt-1 ) exit
-                    ndigits = ndigits + 1
-                    int_wp = int_wp*10 + val
-                end if
+                if( ndigits == maxdpt-1 ) exit
+                int_wp = int_wp*10 + val
+                if( int_wp /= 0 ) ndigits = ndigits + 1 ! leading zeros are not counted
             else if( val == period .and. pP == 127 ) then
                 pP = i
             else
@@ -283,7 +278,6 @@ module stdlib_str2num
         integer     :: i_exp !! integer to capture whole number part
         integer     :: exp_aux
         integer(int8)  :: i, pP, pE, val , resp, ndigits
-        logical :: started
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -310,17 +304,13 @@ module stdlib_str2num
         pP = 127
         int_wp = 0
         ndigits = 0
-        started = .false.
         i = p
         do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
-                if( val /= 0 ) started = .true. ! leading zeros are not counted
-                if( started ) then
-                    if( ndigits == maxdpt-1 ) exit
-                    ndigits = ndigits + 1
-                    int_wp = int_wp*10 + val
-                end if
+                if( ndigits == maxdpt-1 ) exit
+                int_wp = int_wp*10 + val
+                if( int_wp /= 0 ) ndigits = ndigits + 1 ! leading zeros are not counted
             else if( val == period .and. pP == 127 ) then
                 pP = i
             else
@@ -400,7 +390,6 @@ module stdlib_str2num
         integer     :: i_exp !! integer to capture exponent number
         integer     :: exp_aux
         integer(int8)  :: i, pP, pE, val , resp, icount
-        logical :: started
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -428,20 +417,17 @@ module stdlib_str2num
         int_dp1 = 0
         int_dp2 = 0
         icount = 0
-        started = .false.
         i = p
         do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
-                if( val /= 0 ) started = .true. ! leading zeros are not counted
-                if( started ) then
-                    if( icount == 2*maxdpt ) exit
+                if( icount == 2*maxdpt ) exit
+                if( icount < maxdpt ) then
+                    int_dp1 = int_dp1*10 + val
+                    if( int_dp1 /= 0 ) icount = icount + 1 ! leading zeros are not counted
+                else
+                    int_dp2 = int_dp2*10 + val
                     icount = icount + 1
-                    if( icount<=maxdpt ) then
-                        int_dp1 = int_dp1*10 + val
-                    else
-                        int_dp2 = int_dp2*10 + val
-                    end if
                 end if
             else if( val == period .and. pP == 127 ) then
                 pP = i
@@ -534,7 +520,6 @@ module stdlib_str2num
         integer     :: i_exp !! integer to capture exponent number
         integer     :: exp_aux
         integer(int8)  :: i, pP, pE, val , resp, icount
-        logical :: started
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -562,20 +547,17 @@ module stdlib_str2num
         int_dp1 = 0
         int_dp2 = 0
         icount = 0
-        started = .false.
         i = p
         do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
-                if( val /= 0 ) started = .true. ! leading zeros are not counted
-                if( started ) then
-                    if( icount == 2*maxdpt ) exit
+                if( icount == 2*maxdpt ) exit
+                if( icount < maxdpt ) then
+                    int_dp1 = int_dp1*10 + val
+                    if( int_dp1 /= 0 ) icount = icount + 1 ! leading zeros are not counted
+                else
+                    int_dp2 = int_dp2*10 + val
                     icount = icount + 1
-                    if( icount<=maxdpt ) then
-                        int_dp1 = int_dp1*10 + val
-                    else
-                        int_dp2 = int_dp2*10 + val
-                    end if
                 end if
             else if( val == period .and. pP == 127 ) then
                 pP = i
