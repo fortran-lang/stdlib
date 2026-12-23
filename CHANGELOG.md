@@ -1,6 +1,10 @@
 ## Unreleased
 
 Changes to the existing modules
+  - Change in module `stdlib_stats`
+    - Fix `median` with `mask` returning NaN when a NaN is only in an element
+      excluded by `mask`.
+      [#1269](https://github.com/fortran-lang/stdlib/issues/1269)
   - Change in module `stdlib_str2num`
     - Fix `to_num` for real kinds dropping the exponent when the integer
       part is longer than the digits read into the accumulator.
