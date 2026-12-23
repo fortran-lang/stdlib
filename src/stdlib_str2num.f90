@@ -455,7 +455,7 @@ module stdlib_str2num
         integer(dp) :: int_wp !! long integer to capture fractional part
         integer     :: i_exp !! integer to capture whole number part
         integer     :: exp_aux
-        integer(int8)  :: i, pP, pE, val , resp
+        integer(int8)  :: i, pP, pE, val , resp, ndigits
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -481,15 +481,20 @@ module stdlib_str2num
         ! read whole and fractional number in a single integer
         pP = 127
         int_wp = 0
-        do i = p, min(maxdpt+p-1,len(s))
+        ndigits = 0
+        i = p
+        do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
+                if( ndigits == maxdpt-1 ) exit
                 int_wp = int_wp*10 + val
-            else if( val == period ) then
+                if( int_wp /= 0 ) ndigits = ndigits + 1 ! leading zeros are not counted
+            else if( val == period .and. pP == 127 ) then
                 pP = i
             else
                 exit
             end if
+            i = i + 1
         end do
         pE = i ! Fix the exponent position
         do while( i<=len(s) )
@@ -559,7 +564,7 @@ module stdlib_str2num
         integer(wp) :: int_wp !! long integer to capture fractional part
         integer     :: i_exp !! integer to capture whole number part
         integer     :: exp_aux
-        integer(int8)  :: i, pP, pE, val , resp
+        integer(int8)  :: i, pP, pE, val , resp, ndigits
         !----------------------------------------------
         stat = 23 !! initialize error status with any number > 0
         !----------------------------------------------
@@ -585,15 +590,20 @@ module stdlib_str2num
         ! read whole and fractional number in a single integer
         pP = 127
         int_wp = 0
-        do i = p, min(maxdpt+p-1,len(s))
+        ndigits = 0
+        i = p
+        do while( i<=len(s) )
             val = iachar(s(i:i))-digit_0
             if( val >= 0 .and. val <= 9 ) then
+                if( ndigits == maxdpt-1 ) exit
                 int_wp = int_wp*10 + val
-            else if( val == period ) then
+                if( int_wp /= 0 ) ndigits = ndigits + 1 ! leading zeros are not counted
+            else if( val == period .and. pP == 127 ) then
                 pP = i
             else
                 exit
             end if
+            i = i + 1
         end do
         pE = i ! Fix the exponent position
         do while( i<=len(s) )
@@ -636,7 +646,9 @@ module stdlib_str2num
         if( exp_aux>0 .and. exp_aux<=nwnb+nfnb ) then
             v = sign*int_wp*expbase(exp_aux)
         else
-            v = sign*int_wp*10._wp**(sige*i_exp-resp+1)
+            ! In two steps: 10**exp_aux alone can underflow when v does not
+            exp_aux = sige*i_exp-resp+1
+            v = sign*int_wp*10._wp**real(exp_aux/2,wp)*10._wp**real(exp_aux-exp_aux/2,wp)
         end if
         stat = 0
     end subroutine
