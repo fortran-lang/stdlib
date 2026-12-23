@@ -63,6 +63,8 @@ subroutine collect_datetime(testsuite)
                      test_parse_datetime_offset), &
         new_unittest("parse_datetime_ms", &
                      test_parse_datetime_ms), &
+        new_unittest("parse_datetime_fraction_precision", &
+                     test_parse_datetime_fraction_precision), &
         new_unittest("parse_invalid", &
                      test_parse_invalid), &
         new_unittest("format_datetime_utc", &
@@ -486,6 +488,46 @@ subroutine test_parse_datetime_ms(error)
         "parsed millisecond should be 500")
     if (allocated(error)) return
 end subroutine test_parse_datetime_ms
+
+subroutine test_parse_datetime_fraction_precision(error)
+    type(error_type), allocatable, intent(out) :: error
+    type(datetime_type) :: dt
+    integer :: stat
+
+    dt = parse_datetime('2026-12-31T23:59:59.9999Z', stat)
+    call check(error, stat == 0, &
+        "parsing fractional seconds with extra digits should succeed")
+    if (allocated(error)) return
+    call check(error, dt%millisecond == 999, &
+        "millisecond should remain within the valid range 0 to 999")
+    if (allocated(error)) return
+
+    dt = parse_datetime('2026-12-31T23:59:59.5Z', stat)
+    call check(error, stat == 0 .and. dt%millisecond == 500, &
+        "fraction .5 should produce 500 milliseconds")
+    if (allocated(error)) return
+
+    dt = parse_datetime('2026-12-31T23:59:59.029Z', stat)
+    call check(error, stat == 0 .and. dt%millisecond == 29, &
+        "fraction .029 should produce 29 milliseconds")
+    if (allocated(error)) return
+
+    dt = parse_datetime('2026-12-31T23:59:59.05Z', stat)
+    call check(error, stat == 0 .and. dt%millisecond == 50, &
+        "fraction .05 should produce 50 milliseconds")
+    if (allocated(error)) return
+
+    dt = parse_datetime('2026-12-31T23:59:59.999999Z', stat)
+    call check(error, stat == 0 .and. dt%millisecond == 999, &
+        "fraction .999999 should produce 999 milliseconds")
+    if (allocated(error)) return
+
+    dt = parse_datetime('2026-12-31T23:59:59.1239Z', stat)
+    call check(error, stat == 0 .and. dt%millisecond == 123, &
+        "fraction .1239 should truncate to 123 milliseconds")
+    if (allocated(error)) return
+
+end subroutine test_parse_datetime_fraction_precision
 
 subroutine test_parse_invalid(error)
     type(error_type), allocatable, intent(out) :: error
