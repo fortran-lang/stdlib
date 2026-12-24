@@ -38,9 +38,9 @@ contains
         if ( norm_sq0 > zero_${s}$ ) then
             
             R = B
-            call A%matvec(X, R, alpha= -one_${s}$, beta=one_${s}$, op='N') ! R = B - A*X
+            call A%internal_apply(X, R, alpha= -one_${s}$, beta=one_${s}$, op='N') ! R = B - A*X
             
-            call M%matvec(R,P, alpha= one_${s}$, beta=zero_${s}$, op='N') ! P = M^{-1}*R
+            call M%internal_apply(R,P, alpha= one_${s}$, beta=zero_${s}$, op='N') ! P = M^{-1}*R
             
             tolsq = max(rtol*rtol * norm_sq0, atol*atol)
             
@@ -48,7 +48,7 @@ contains
             zr2 = one_${s}$
             do while ( (iter < maxiter) .AND. (norm_sq >= tolsq) )
 
-                call M%matvec(R,S, alpha= one_${s}$, beta=zero_${s}$, op='N') ! S = M^{-1}*R
+                call M%internal_apply(R,S, alpha= one_${s}$, beta=zero_${s}$, op='N') ! S = M^{-1}*R
                 zr2 = A%inner_product( R, S )
             
                 if (iter>0) then
@@ -56,7 +56,7 @@ contains
                     P = S + beta * P
                 end if
 
-                call A%matvec(P, Q, alpha= one_${s}$, beta=zero_${s}$, op='N') ! Q = A*P
+                call A%internal_apply(P, Q, alpha= one_${s}$, beta=zero_${s}$, op='N') ! Q = A*P
                 zv2 = A%inner_product( P, Q )
             
                 alpha = zr2 / zv2
@@ -81,9 +81,9 @@ contains
     module subroutine stdlib_solve_pcg_${matrix}$_${s}$(A,b,x,di,rtol,atol,maxiter,restart,precond,M,workspace)
         #:if matrix == "dense"
         use stdlib_linalg, only: diag
-        ${t}$, intent(in) :: A(:,:)
+        ${t}$, intent(in), target :: A(:,:)
         #:else 
-        type(${matrix}$_${s}$_type), intent(in) :: A
+        type(${matrix}$_${s}$_type), intent(in), target :: A
         #:endif
         ${t}$, intent(in) :: b(:)
         ${t}$, intent(inout) :: x(:)
@@ -95,8 +95,9 @@ contains
         class(stdlib_linop_${s}$_type), optional , intent(in), target :: M 
         type(stdlib_solver_workspace_${s}$_type), optional, intent(inout), target :: workspace
         !-------------------------
-        type(stdlib_linop_${s}$_type) :: op
-        type(stdlib_linop_${s}$_type), pointer :: M_
+        type(linop_${matrix}$_${s}$_type) :: op
+        type(precond_${s}$_type), target :: pc
+        class(stdlib_linop_${s}$_type), pointer :: M_
         type(stdlib_solver_workspace_${s}$_type), pointer :: workspace_
         integer :: n, maxiter_
         ${t}$ :: rtol_, atol_
@@ -105,7 +106,6 @@ contains
         !-------------------------
         ! working data for preconditioner
         integer :: precond_
-        ${t}$, allocatable :: diagonal(:)
 
         !-------------------------
         n = size(b)
@@ -120,24 +120,20 @@ contains
         if(present(M)) then
             M_ => M
         else 
-            allocate( M_ )
-            allocate(diagonal(n),source=zero_${s}$)
-
             select case(precond_)
             case(pc_jacobi)
+                allocate(pc%diagonal(n), source=zero_${s}$)
                 #:if matrix == "dense"
-                diagonal = diag(A)
+                pc%diagonal = diag(A)
                 #:else 
-                call diag(A,diagonal)
+                call diag(A, pc%diagonal)
                 #:endif
-                M_%matvec => precond_jacobi
-            case default
-                M_%matvec => precond_none
+                where(abs(pc%diagonal) > epsilon(zero_${s}$)) pc%diagonal = one_${s}$/pc%diagonal
             end select
-            where(abs(diagonal)>epsilon(zero_${s}$)) diagonal = one_${s}$/diagonal
+            M_ => pc
         end if
         ! matvec for the operator
-        op%matvec => matvec
+        op%A => A
         
         ! direchlet boundary conditions mask
         if(present(di))then
@@ -145,6 +141,8 @@ contains
         else 
             allocate(di_(n),source=.false._int8)
         end if
+        op%di => di_
+        pc%di => di_
         
         ! workspace for the solver
         if(present(workspace)) then
@@ -168,44 +166,8 @@ contains
             deallocate( workspace_%tmp )
             deallocate( workspace_ )
         end if
-        if(.not.present(M)) deallocate( M_ )
         M_ => null()
         workspace_ => null()
-        contains
-        
-        subroutine matvec(x,y,alpha,beta,op)
-            #:if matrix == "dense"
-            use stdlib_linalg_blas, only: gemv
-            #:endif 
-            ${t}$, intent(in)  :: x(:)
-            ${t}$, intent(inout) :: y(:)
-            ${t}$, intent(in) :: alpha
-            ${t}$, intent(in) :: beta
-            character(1), intent(in) :: op
-            #:if matrix == "dense"
-            call gemv(op,m=size(A,1),n=size(A,2),alpha=alpha,a=A,lda=size(A,1),x=x,incx=1,beta=beta,y=y,incy=1)
-            #:else 
-            call spmv( A , x, y , alpha, beta , op)
-            #:endif
-            y = merge( zero_${s}$, y, di_ )
-        end subroutine
-
-        subroutine precond_none(x,y,alpha,beta,op)
-            ${t}$, intent(in)  :: x(:)
-            ${t}$, intent(inout) :: y(:)
-            ${t}$, intent(in) :: alpha
-            ${t}$, intent(in) :: beta
-            character(1), intent(in) :: op
-            y = merge( zero_${s}$, x, di_ )
-        end subroutine
-        subroutine precond_jacobi(x,y,alpha,beta,op)
-            ${t}$, intent(in)  :: x(:)
-            ${t}$, intent(inout) :: y(:)
-            ${t}$, intent(in) :: alpha
-            ${t}$, intent(in) :: beta
-            character(1), intent(in) :: op
-            y = merge( zero_${s}$, diagonal * x, di_ ) ! inverted diagonal
-        end subroutine
     end subroutine
 
     #:endfor

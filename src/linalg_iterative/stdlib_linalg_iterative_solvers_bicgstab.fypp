@@ -46,7 +46,7 @@ contains
             
             ! Compute initial residual: r = b - A*x
             R = B
-            call A%matvec(X, R, alpha= -one_${s}$, beta=one_${s}$, op='N') ! R = B - A*X
+            call A%internal_apply(X, R, alpha= -one_${s}$, beta=one_${s}$, op='N') ! R = B - A*X
             
             ! Choose arbitrary Rt (often Rt = r0)
             Rt = R
@@ -75,8 +75,8 @@ contains
                 end if
                 
                 ! Preconditioned BiCGSTAB step
-                call M%matvec(P, Pt, alpha=one_${s}$, beta=zero_${s}$, op='N') ! Pt = M^{-1}*P
-                call A%matvec(Pt, V, alpha=one_${s}$, beta=zero_${s}$, op='N') ! V = A*Pt
+                call M%internal_apply(P, Pt, alpha=one_${s}$, beta=zero_${s}$, op='N') ! Pt = M^{-1}*P
+                call A%internal_apply(Pt, V, alpha=one_${s}$, beta=zero_${s}$, op='N') ! V = A*Pt
                 
                 rv = A%inner_product( Rt, V )
                 if (abs(rv) < epsilon(one_${s}$)) exit ! rv breakdown
@@ -94,8 +94,8 @@ contains
                 end if
                 
                 ! Preconditioned update for t = A * M^{-1} * s
-                call M%matvec(S, St, alpha=one_${s}$, beta=zero_${s}$, op='N') ! St = M^{-1}*S
-                call A%matvec(St, T, alpha=one_${s}$, beta=zero_${s}$, op='N') ! T = A*St
+                call M%internal_apply(S, St, alpha=one_${s}$, beta=zero_${s}$, op='N') ! St = M^{-1}*S
+                call A%internal_apply(St, T, alpha=one_${s}$, beta=zero_${s}$, op='N') ! T = A*St
                 
                 ! Compute omega
                 omega = A%inner_product( T, S ) / A%inner_product( T, T )
@@ -119,9 +119,9 @@ contains
     module subroutine stdlib_solve_bicgstab_${matrix}$_${s}$(A,b,x,di,rtol,atol,maxiter,restart,precond,M,workspace)
         #:if matrix == "dense"
         use stdlib_linalg, only: diag
-        ${t}$, intent(in) :: A(:,:)
+        ${t}$, intent(in), target :: A(:,:)
         #:else 
-        type(${matrix}$_${s}$_type), intent(in) :: A
+        type(${matrix}$_${s}$_type), intent(in), target :: A
         #:endif
         ${t}$, intent(in) :: b(:)
         ${t}$, intent(inout) :: x(:)
@@ -133,8 +133,9 @@ contains
         class(stdlib_linop_${s}$_type), optional , intent(in), target :: M 
         type(stdlib_solver_workspace_${s}$_type), optional, intent(inout), target :: workspace
         !-------------------------
-        type(stdlib_linop_${s}$_type) :: op
-        type(stdlib_linop_${s}$_type), pointer :: M_
+        type(linop_${matrix}$_${s}$_type) :: op
+        type(precond_${s}$_type), target :: pc
+        class(stdlib_linop_${s}$_type), pointer :: M_
         type(stdlib_solver_workspace_${s}$_type), pointer :: workspace_
         integer :: n, maxiter_
         ${t}$ :: rtol_, atol_
@@ -143,7 +144,6 @@ contains
         !-------------------------
         ! working data for preconditioner
         integer :: precond_
-        ${t}$, allocatable :: diagonal(:)
 
         !-------------------------
         n = size(b)
@@ -158,24 +158,20 @@ contains
         if(present(M)) then
             M_ => M
         else 
-            allocate( M_ )
-            allocate(diagonal(n),source=zero_${s}$)
-
             select case(precond_)
             case(pc_jacobi)
+                allocate(pc%diagonal(n), source=zero_${s}$)
                 #:if matrix == "dense"
-                diagonal = diag(A)
+                pc%diagonal = diag(A)
                 #:else 
-                call diag(A,diagonal)
+                call diag(A, pc%diagonal)
                 #:endif
-                M_%matvec => precond_jacobi
-            case default
-                M_%matvec => precond_none
+                where(abs(pc%diagonal) > epsilon(zero_${s}$)) pc%diagonal = one_${s}$/pc%diagonal
             end select
-            where(abs(diagonal)>epsilon(zero_${s}$)) diagonal = one_${s}$/diagonal
+            M_ => pc
         end if
         ! matvec for the operator
-        op%matvec => matvec
+        op%A => A
         
         ! direchlet boundary conditions mask
         if(present(di))then
@@ -183,6 +179,8 @@ contains
         else 
             allocate(di_(n),source=.false._int8)
         end if
+        op%di => di_
+        pc%di => di_
         
         ! workspace for the solver
         if(present(workspace)) then
@@ -206,44 +204,8 @@ contains
             deallocate( workspace_%tmp )
             deallocate( workspace_ )
         end if
-        if(.not.present(M)) deallocate( M_ )
         M_ => null()
         workspace_ => null()
-        contains
-        
-        subroutine matvec(x,y,alpha,beta,op)
-            #:if matrix == "dense"
-            use stdlib_linalg_blas, only: gemv
-            #:endif 
-            ${t}$, intent(in)  :: x(:)
-            ${t}$, intent(inout) :: y(:)
-            ${t}$, intent(in) :: alpha
-            ${t}$, intent(in) :: beta
-            character(1), intent(in) :: op
-            #:if matrix == "dense"
-            call gemv(op,m=size(A,1),n=size(A,2),alpha=alpha,a=A,lda=size(A,1),x=x,incx=1,beta=beta,y=y,incy=1)
-            #:else 
-            call spmv( A , x, y , alpha, beta , op)
-            #:endif
-            y = merge( zero_${s}$, y, di_ )
-        end subroutine
-
-        subroutine precond_none(x,y,alpha,beta,op)
-            ${t}$, intent(in)  :: x(:)
-            ${t}$, intent(inout) :: y(:)
-            ${t}$, intent(in) :: alpha
-            ${t}$, intent(in) :: beta
-            character(1), intent(in) :: op
-            y = merge( zero_${s}$, x, di_ )
-        end subroutine
-        subroutine precond_jacobi(x,y,alpha,beta,op)
-            ${t}$, intent(in)  :: x(:)
-            ${t}$, intent(inout) :: y(:)
-            ${t}$, intent(in) :: alpha
-            ${t}$, intent(in) :: beta
-            character(1), intent(in) :: op
-            y = merge( zero_${s}$, diagonal * x, di_ ) ! inverted diagonal
-        end subroutine
     end subroutine
 
     #:endfor

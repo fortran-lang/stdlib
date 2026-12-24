@@ -35,6 +35,32 @@ module stdlib_linalg_iterative_solvers
     type, public :: stdlib_linop_${s}$_type
         procedure(vector_sub_${s}$), nopass, pointer    :: matvec => null()
         procedure(reduction_sub_${s}$), nopass, pointer :: inner_product => default_dot_${s}$
+    contains
+        procedure, private :: internal_apply => linop_apply_${s}$
+    end type
+    #:endfor
+
+    ! Operators built by the solver wrappers. They carry their data, since an
+    ! internal procedure as callback needs an executable stack with gfortran.
+    #:for k, t, s in R_KINDS_TYPES
+    #:for matrix in MATRIX_TYPES
+    type, extends(stdlib_linop_${s}$_type) :: linop_${matrix}$_${s}$_type
+        #:if matrix == "dense"
+        ${t}$, pointer :: A(:,:) => null()
+        #:else
+        type(${matrix}$_${s}$_type), pointer :: A => null()
+        #:endif
+        logical(int8), pointer :: di(:) => null() !! dirichlet conditions mask
+    contains
+        procedure, private :: internal_apply => linop_apply_${matrix}$_${s}$
+    end type
+    #:endfor
+
+    type, extends(stdlib_linop_${s}$_type) :: precond_${s}$_type
+        ${t}$, allocatable :: diagonal(:) !! inverted diagonal, not allocated for pc_none
+        logical(int8), pointer :: di(:) => null() !! dirichlet conditions mask
+    contains
+        procedure, private :: internal_apply => precond_apply_${s}$
     end type
     #:endfor
 
@@ -103,9 +129,9 @@ module stdlib_linalg_iterative_solvers
         module subroutine stdlib_solve_cg_${matrix}$_${s}$(A,b,x,di,rtol,atol,maxiter,restart,workspace)
             !! linear operator matrix
             #:if matrix == "dense"
-            ${t}$, intent(in) :: A(:,:) 
+            ${t}$, intent(in), target :: A(:,:)
             #:else 
-            type(${matrix}$_${s}$_type), intent(in) :: A
+            type(${matrix}$_${s}$_type), intent(in), target :: A
             #:endif
             ${t}$, intent(in) :: b(:) !! right-hand side vector
             ${t}$, intent(inout) :: x(:) !! solution vector and initial guess
@@ -192,9 +218,9 @@ module stdlib_linalg_iterative_solvers
         module subroutine stdlib_solve_pcg_${matrix}$_${s}$(A,b,x,di,rtol,atol,maxiter,restart,precond,M,workspace)
             !! linear operator matrix
             #:if matrix == "dense"
-            ${t}$, intent(in) :: A(:,:)
+            ${t}$, intent(in), target :: A(:,:)
             #:else 
-            type(${matrix}$_${s}$_type), intent(in) :: A
+            type(${matrix}$_${s}$_type), intent(in), target :: A
             #:endif
             ${t}$, intent(in) :: b(:) !! right-hand side vector
             ${t}$, intent(inout) :: x(:) !! solution vector and initial guess
@@ -221,9 +247,9 @@ module stdlib_linalg_iterative_solvers
         module subroutine stdlib_solve_bicgstab_${matrix}$_${s}$(A,b,x,di,rtol,atol,maxiter,restart,precond,M,workspace)
             !! linear operator matrix
             #:if matrix == "dense"
-            ${t}$, intent(in) :: A(:,:)
+            ${t}$, intent(in), target :: A(:,:)
             #:else 
-            type(${matrix}$_${s}$_type), intent(in) :: A
+            type(${matrix}$_${s}$_type), intent(in), target :: A
             #:endif
             ${t}$, intent(in) :: b(:) !! right-hand side vector
             ${t}$, intent(inout) :: x(:) !! solution vector and initial guess
@@ -250,9 +276,9 @@ module stdlib_linalg_iterative_solvers
         module subroutine stdlib_solve_gmres_${matrix}$_${s}$(A,b,x,di,rtol,atol,maxiter,restart,kdim,precond,M,workspace,compact)
             !! linear operator matrix
             #:if matrix == "dense"
-            ${t}$, intent(in) :: A(:,:)
+            ${t}$, intent(in), target :: A(:,:)
             #:else
-            type(${matrix}$_${s}$_type), intent(in) :: A
+            type(${matrix}$_${s}$_type), intent(in), target :: A
             #:endif
             ${t}$, intent(in) :: b(:) !! right-hand side vector
             ${t}$, intent(inout) :: x(:) !! solution vector and initial guess
@@ -296,4 +322,56 @@ contains
 
     #:endfor
     
+    !------------------------------------------------------------------
+    ! operator application
+    !------------------------------------------------------------------
+    #:for k, t, s in R_KINDS_TYPES
+    subroutine linop_apply_${s}$(this,x,y,alpha,beta,op)
+        class(stdlib_linop_${s}$_type), intent(in) :: this
+        ${t}$, intent(in)  :: x(:)
+        ${t}$, intent(inout) :: y(:)
+        ${t}$, intent(in) :: alpha
+        ${t}$, intent(in) :: beta
+        character(1), intent(in) :: op
+        call this%matvec(x,y,alpha,beta,op)
+    end subroutine
+
+    #:for matrix in MATRIX_TYPES
+    subroutine linop_apply_${matrix}$_${s}$(this,x,y,alpha,beta,op)
+        use stdlib_constants, only: zero_${s}$
+        #:if matrix == "dense"
+        use stdlib_linalg_blas, only: gemv
+        #:endif
+        class(linop_${matrix}$_${s}$_type), intent(in) :: this
+        ${t}$, intent(in)  :: x(:)
+        ${t}$, intent(inout) :: y(:)
+        ${t}$, intent(in) :: alpha
+        ${t}$, intent(in) :: beta
+        character(1), intent(in) :: op
+        #:if matrix == "dense"
+        call gemv(op,m=size(this%A,1),n=size(this%A,2),alpha=alpha,a=this%A,lda=size(this%A,1),x=x,incx=1,beta=beta,y=y,incy=1)
+        #:else
+        call spmv( this%A , x, y , alpha, beta , op)
+        #:endif
+        y = merge( zero_${s}$, y, this%di )
+    end subroutine
+
+    #:endfor
+    subroutine precond_apply_${s}$(this,x,y,alpha,beta,op)
+        use stdlib_constants, only: zero_${s}$
+        class(precond_${s}$_type), intent(in) :: this
+        ${t}$, intent(in)  :: x(:)
+        ${t}$, intent(inout) :: y(:)
+        ${t}$, intent(in) :: alpha
+        ${t}$, intent(in) :: beta
+        character(1), intent(in) :: op
+        if(allocated(this%diagonal)) then
+            y = merge( zero_${s}$, this%diagonal * x, this%di ) ! inverted diagonal
+        else
+            y = merge( zero_${s}$, x, this%di )
+        end if
+    end subroutine
+
+    #:endfor
+
 end module stdlib_linalg_iterative_solvers
