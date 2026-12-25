@@ -28,6 +28,8 @@ Changes to the existing modules
     with gfortran under `-std=f2018`
     [#1210](https://github.com/fortran-lang/stdlib/issues/1210)
   - Change in module `stdlib_system`
+    - Fix `split_path` and `dir_name` adding trailing separators to relative paths.
+      [#1278](https://github.com/fortran-lang/stdlib/issues/1278)
     - Added `set_environment_variable` and `delete_environment_variable`
       [#1187](https://github.com/fortran-lang/stdlib/issues/1187)
 
