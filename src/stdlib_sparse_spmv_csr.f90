@@ -37,7 +37,7 @@ contains
         character(1), intent(in) :: op
         integer(ilp) :: i, j
         integer(ilp) :: nrows
-        real(sp) :: aux, aux2
+        real(sp) :: aux, aux2, aux3
         
         nrows = size(rowptr)-1
 
@@ -60,29 +60,18 @@ contains
                     end do
                 end do
                 
-            else if( storage == sparse_lower .and. op/=sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op/=sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_sp
                     aux2 = alpha * vec_x(i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + data(j) * vec_x(col(j))
                         vec_y(col(j)) = vec_y(col(j)) + data(j) * aux2
                     end do
-                    aux = alpha * aux + data(j) * aux2
-                    vec_y(i) = vec_y(i) + aux
+                    vec_y(i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
 
-            else if( storage == sparse_upper .and. op/=sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(i) * data(rowptr(i))
-                    aux2 = alpha * vec_x(i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + data(j) * vec_x(col(j))
-                        vec_y(col(j)) = vec_y(col(j)) + data(j) * aux2
-                    end do
-                    vec_y(i) = vec_y(i) + alpha * aux
-                end do
-                
             end if
     end subroutine
 
@@ -121,7 +110,7 @@ contains
         character(1), intent(in) :: op
         integer(ilp) :: i, j
         integer(ilp) :: nrows
-        real(sp) :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1))
+        real(sp) :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1)), aux3(size(vec_x,dim=1))
         
         nrows = size(rowptr)-1
 
@@ -144,29 +133,18 @@ contains
                     end do
                 end do
                 
-            else if( storage == sparse_lower .and. op/=sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op/=sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_sp
                     aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(:,i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + data(j) * vec_x(:,col(j))
                         vec_y(:,col(j)) = vec_y(:,col(j)) + data(j) * aux2
                     end do
-                    aux = alpha * aux + data(j) * aux2
-                    vec_y(:,i) = vec_y(:,i) + aux
+                    vec_y(:,i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
 
-            else if( storage == sparse_upper .and. op/=sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(:,i) * data(rowptr(i))
-                    aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + data(j) * vec_x(:,col(j))
-                        vec_y(:,col(j)) = vec_y(:,col(j)) + data(j) * aux2
-                    end do
-                    vec_y(:,i) = vec_y(:,i) + alpha * aux
-                end do
-                
             end if
     end subroutine
 
@@ -205,7 +183,7 @@ contains
         character(1), intent(in) :: op
         integer(ilp) :: i, j
         integer(ilp) :: nrows
-        real(dp) :: aux, aux2
+        real(dp) :: aux, aux2, aux3
         
         nrows = size(rowptr)-1
 
@@ -228,29 +206,18 @@ contains
                     end do
                 end do
                 
-            else if( storage == sparse_lower .and. op/=sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op/=sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_dp
                     aux2 = alpha * vec_x(i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + data(j) * vec_x(col(j))
                         vec_y(col(j)) = vec_y(col(j)) + data(j) * aux2
                     end do
-                    aux = alpha * aux + data(j) * aux2
-                    vec_y(i) = vec_y(i) + aux
+                    vec_y(i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
 
-            else if( storage == sparse_upper .and. op/=sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(i) * data(rowptr(i))
-                    aux2 = alpha * vec_x(i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + data(j) * vec_x(col(j))
-                        vec_y(col(j)) = vec_y(col(j)) + data(j) * aux2
-                    end do
-                    vec_y(i) = vec_y(i) + alpha * aux
-                end do
-                
             end if
     end subroutine
 
@@ -289,7 +256,7 @@ contains
         character(1), intent(in) :: op
         integer(ilp) :: i, j
         integer(ilp) :: nrows
-        real(dp) :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1))
+        real(dp) :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1)), aux3(size(vec_x,dim=1))
         
         nrows = size(rowptr)-1
 
@@ -312,29 +279,18 @@ contains
                     end do
                 end do
                 
-            else if( storage == sparse_lower .and. op/=sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op/=sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_dp
                     aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(:,i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + data(j) * vec_x(:,col(j))
                         vec_y(:,col(j)) = vec_y(:,col(j)) + data(j) * aux2
                     end do
-                    aux = alpha * aux + data(j) * aux2
-                    vec_y(:,i) = vec_y(:,i) + aux
+                    vec_y(:,i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
 
-            else if( storage == sparse_upper .and. op/=sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(:,i) * data(rowptr(i))
-                    aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + data(j) * vec_x(:,col(j))
-                        vec_y(:,col(j)) = vec_y(:,col(j)) + data(j) * aux2
-                    end do
-                    vec_y(:,i) = vec_y(:,i) + alpha * aux
-                end do
-                
             end if
     end subroutine
 
@@ -373,7 +329,7 @@ contains
         character(1), intent(in) :: op
         integer(ilp) :: i, j
         integer(ilp) :: nrows
-        complex(sp) :: aux, aux2
+        complex(sp) :: aux, aux2, aux3
         
         nrows = size(rowptr)-1
 
@@ -396,29 +352,18 @@ contains
                     end do
                 end do
                 
-            else if( storage == sparse_lower .and. op/=sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op/=sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_csp
                     aux2 = alpha * vec_x(i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + data(j) * vec_x(col(j))
                         vec_y(col(j)) = vec_y(col(j)) + data(j) * aux2
                     end do
-                    aux = alpha * aux + data(j) * aux2
-                    vec_y(i) = vec_y(i) + aux
+                    vec_y(i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
 
-            else if( storage == sparse_upper .and. op/=sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(i) * data(rowptr(i))
-                    aux2 = alpha * vec_x(i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + data(j) * vec_x(col(j))
-                        vec_y(col(j)) = vec_y(col(j)) + data(j) * aux2
-                    end do
-                    vec_y(i) = vec_y(i) + alpha * aux
-                end do
-                
             else if( storage == sparse_full .and. op==sparse_op_hermitian) then
                 do i = 1, nrows
                     aux = alpha * vec_x(i)
@@ -427,27 +372,16 @@ contains
                     end do
                 end do
 
-            else if( storage == sparse_lower .and. op==sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op==sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_csp
                     aux2 = alpha * vec_x(i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + conjg(data(j)) * vec_x(col(j))
                         vec_y(col(j)) = vec_y(col(j)) + conjg(data(j)) * aux2
                     end do
-                    aux = alpha * aux + conjg(data(j)) * aux2
-                    vec_y(i) = vec_y(i) + aux
-                end do
-
-            else if( storage == sparse_upper .and. op==sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(i) * conjg(data(rowptr(i)))
-                    aux2 = alpha * vec_x(i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + conjg(data(j)) * vec_x(col(j))
-                        vec_y(col(j)) = vec_y(col(j)) + conjg(data(j)) * aux2
-                    end do
-                    vec_y(i) = vec_y(i) + alpha * aux
+                    vec_y(i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
             end if
     end subroutine
@@ -487,7 +421,7 @@ contains
         character(1), intent(in) :: op
         integer(ilp) :: i, j
         integer(ilp) :: nrows
-        complex(sp) :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1))
+        complex(sp) :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1)), aux3(size(vec_x,dim=1))
         
         nrows = size(rowptr)-1
 
@@ -510,29 +444,18 @@ contains
                     end do
                 end do
                 
-            else if( storage == sparse_lower .and. op/=sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op/=sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_csp
                     aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(:,i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + data(j) * vec_x(:,col(j))
                         vec_y(:,col(j)) = vec_y(:,col(j)) + data(j) * aux2
                     end do
-                    aux = alpha * aux + data(j) * aux2
-                    vec_y(:,i) = vec_y(:,i) + aux
+                    vec_y(:,i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
 
-            else if( storage == sparse_upper .and. op/=sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(:,i) * data(rowptr(i))
-                    aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + data(j) * vec_x(:,col(j))
-                        vec_y(:,col(j)) = vec_y(:,col(j)) + data(j) * aux2
-                    end do
-                    vec_y(:,i) = vec_y(:,i) + alpha * aux
-                end do
-                
             else if( storage == sparse_full .and. op==sparse_op_hermitian) then
                 do i = 1, nrows
                     aux = alpha * vec_x(:,i)
@@ -541,27 +464,16 @@ contains
                     end do
                 end do
 
-            else if( storage == sparse_lower .and. op==sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op==sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_csp
                     aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(:,i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + conjg(data(j)) * vec_x(:,col(j))
                         vec_y(:,col(j)) = vec_y(:,col(j)) + conjg(data(j)) * aux2
                     end do
-                    aux = alpha * aux + conjg(data(j)) * aux2
-                    vec_y(:,i) = vec_y(:,i) + aux
-                end do
-
-            else if( storage == sparse_upper .and. op==sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(:,i) * conjg(data(rowptr(i)))
-                    aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + conjg(data(j)) * vec_x(:,col(j))
-                        vec_y(:,col(j)) = vec_y(:,col(j)) + conjg(data(j)) * aux2
-                    end do
-                    vec_y(:,i) = vec_y(:,i) + alpha * aux
+                    vec_y(:,i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
             end if
     end subroutine
@@ -601,7 +513,7 @@ contains
         character(1), intent(in) :: op
         integer(ilp) :: i, j
         integer(ilp) :: nrows
-        complex(dp) :: aux, aux2
+        complex(dp) :: aux, aux2, aux3
         
         nrows = size(rowptr)-1
 
@@ -624,29 +536,18 @@ contains
                     end do
                 end do
                 
-            else if( storage == sparse_lower .and. op/=sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op/=sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_cdp
                     aux2 = alpha * vec_x(i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + data(j) * vec_x(col(j))
                         vec_y(col(j)) = vec_y(col(j)) + data(j) * aux2
                     end do
-                    aux = alpha * aux + data(j) * aux2
-                    vec_y(i) = vec_y(i) + aux
+                    vec_y(i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
 
-            else if( storage == sparse_upper .and. op/=sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(i) * data(rowptr(i))
-                    aux2 = alpha * vec_x(i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + data(j) * vec_x(col(j))
-                        vec_y(col(j)) = vec_y(col(j)) + data(j) * aux2
-                    end do
-                    vec_y(i) = vec_y(i) + alpha * aux
-                end do
-                
             else if( storage == sparse_full .and. op==sparse_op_hermitian) then
                 do i = 1, nrows
                     aux = alpha * vec_x(i)
@@ -655,27 +556,16 @@ contains
                     end do
                 end do
 
-            else if( storage == sparse_lower .and. op==sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op==sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_cdp
                     aux2 = alpha * vec_x(i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + conjg(data(j)) * vec_x(col(j))
                         vec_y(col(j)) = vec_y(col(j)) + conjg(data(j)) * aux2
                     end do
-                    aux = alpha * aux + conjg(data(j)) * aux2
-                    vec_y(i) = vec_y(i) + aux
-                end do
-
-            else if( storage == sparse_upper .and. op==sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(i) * conjg(data(rowptr(i)))
-                    aux2 = alpha * vec_x(i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + conjg(data(j)) * vec_x(col(j))
-                        vec_y(col(j)) = vec_y(col(j)) + conjg(data(j)) * aux2
-                    end do
-                    vec_y(i) = vec_y(i) + alpha * aux
+                    vec_y(i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
             end if
     end subroutine
@@ -715,7 +605,7 @@ contains
         character(1), intent(in) :: op
         integer(ilp) :: i, j
         integer(ilp) :: nrows
-        complex(dp) :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1))
+        complex(dp) :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1)), aux3(size(vec_x,dim=1))
         
         nrows = size(rowptr)-1
 
@@ -738,29 +628,18 @@ contains
                     end do
                 end do
                 
-            else if( storage == sparse_lower .and. op/=sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op/=sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_cdp
                     aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(:,i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + data(j) * vec_x(:,col(j))
                         vec_y(:,col(j)) = vec_y(:,col(j)) + data(j) * aux2
                     end do
-                    aux = alpha * aux + data(j) * aux2
-                    vec_y(:,i) = vec_y(:,i) + aux
+                    vec_y(:,i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
 
-            else if( storage == sparse_upper .and. op/=sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(:,i) * data(rowptr(i))
-                    aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + data(j) * vec_x(:,col(j))
-                        vec_y(:,col(j)) = vec_y(:,col(j)) + data(j) * aux2
-                    end do
-                    vec_y(:,i) = vec_y(:,i) + alpha * aux
-                end do
-                
             else if( storage == sparse_full .and. op==sparse_op_hermitian) then
                 do i = 1, nrows
                     aux = alpha * vec_x(:,i)
@@ -769,27 +648,16 @@ contains
                     end do
                 end do
 
-            else if( storage == sparse_lower .and. op==sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op==sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_cdp
                     aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(:,i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + conjg(data(j)) * vec_x(:,col(j))
                         vec_y(:,col(j)) = vec_y(:,col(j)) + conjg(data(j)) * aux2
                     end do
-                    aux = alpha * aux + conjg(data(j)) * aux2
-                    vec_y(:,i) = vec_y(:,i) + aux
-                end do
-
-            else if( storage == sparse_upper .and. op==sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(:,i) * conjg(data(rowptr(i)))
-                    aux2 = alpha * vec_x(:,i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + conjg(data(j)) * vec_x(:,col(j))
-                        vec_y(:,col(j)) = vec_y(:,col(j)) + conjg(data(j)) * aux2
-                    end do
-                    vec_y(:,i) = vec_y(:,i) + alpha * aux
+                    vec_y(:,i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
             end if
     end subroutine
