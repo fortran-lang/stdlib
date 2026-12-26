@@ -41,6 +41,10 @@ module test_linalg_least_squares
         call add_test(tests,new_unittest("solve_generalized_lstsq_${ri}$",test_solve_generalized_lstsq_${ri}$))
         #:endfor
 
+        #:for rk,rt,ri in REAL_KINDS_TYPES + CMPLX_KINDS_TYPES
+        call add_test(tests,new_unittest("least_squares_underdetermined_${ri}$",test_lstsq_underdetermined_${ri}$))
+        #:endfor
+
         #:for rk,rt,ri in CMPLX_KINDS_TYPES
         call add_test(tests,new_unittest("weighted_lstsq_${ri}$",test_weighted_lstsq_${ri}$))
         call add_test(tests,new_unittest("solve_weighted_lstsq_${ri}$",test_solve_weighted_lstsq_${ri}$))
@@ -115,6 +119,54 @@ module test_linalg_least_squares
         
     end subroutine test_lstsq_random_${ri}$    
     
+    #:endfor
+
+    #:for rk,rt,ri in REAL_KINDS_TYPES + CMPLX_KINDS_TYPES
+    !> Fewer equations than unknowns: the solution with the smallest norm is returned
+    subroutine test_lstsq_underdetermined_${ri}$(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        type(linalg_state_type) :: state
+        integer(ilp), parameter :: m = 2, n = 1200, nrhs = 2
+        integer(ilp) :: rank
+        ${rt}$ :: A(m,n),b(m,nrhs),xsol(n,nrhs),xlarge(n+2,nrhs)
+        real(${rk}$), parameter :: tol = 100*epsilon(0.0_${rk}$)
+
+        ! The rows of A are orthogonal with norm**2 = 2 and 1: x = A^T * [b(1)/2, b(2)]
+        A = 0
+        A(1,1:3) = [1,0,1]
+        A(2,1:3) = [0,1,0]
+        b(:,1) = [2,3]
+        b(:,2) = [4,5]
+        xsol = 0
+        xsol(1:3,1) = [1,3,1]
+        xsol(1:3,2) = [2,5,2]
+
+        associate(x => lstsq(A,b(:,1),rank=rank,err=state))
+            call check(error,state%ok(),state%print())
+            if (allocated(error)) return
+            call check(error, all(abs(x-xsol(:,1))<tol), 'underdetermined, one rhs')
+            if (allocated(error)) return
+            call check(error, rank==m, 'underdetermined, rank')
+            if (allocated(error)) return
+        end associate
+
+        associate(x => lstsq(A,b,err=state))
+            call check(error,state%ok(),state%print())
+            if (allocated(error)) return
+            call check(error, all(abs(x-xsol)<tol), 'underdetermined, two rhs')
+            if (allocated(error)) return
+        end associate
+
+        ! Square system, x has more rows than needed
+        call solve_lstsq(A(:,1:2),b,xlarge,err=state)
+        call check(error,state%ok(),state%print())
+        if (allocated(error)) return
+        call check(error, all(abs(xlarge(1:2,:)-b)<tol), 'x with more rows than b, two rhs')
+        if (allocated(error)) return
+
+    end subroutine test_lstsq_underdetermined_${ri}$
+
     #:endfor
 
     !-------------------------------------------------------------

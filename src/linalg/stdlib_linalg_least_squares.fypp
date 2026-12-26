@@ -39,10 +39,10 @@ submodule (stdlib_linalg) stdlib_linalg_least_squares
          #:else
          lrwork = 12*mnmin+2*mnmin*smlsiz+8*mnmin*nlvl+mnmin*nrhs+(smlsiz+1)**2
          #:endif
-         lrwork = max(1,lrwork)
+         lrwork = max(1,lrwork,3*mnmin+n) ! gebrd needs n on top of 3*mnmin
 
          ! Complex space
-         lcwork = 2*mnmin + nrhs*mnmin
+         lcwork = 2*mnmin + max(n,nrhs*mnmin)
 
          ! Integer space
          liwork = max(1, 3*mnmin*nlvl+11*mnmin)
@@ -238,6 +238,9 @@ submodule (stdlib_linalg) stdlib_linalg_least_squares
          else
             allocate(xmat(m,nrhs))
          endif
+
+         ! The leading dimension of xmat is larger than that of b if x has more rows
+         ldb = size(xmat,1,kind=ilp)
 
          #:if ndsuf=="one"
          xmat(1:m,1) = b
