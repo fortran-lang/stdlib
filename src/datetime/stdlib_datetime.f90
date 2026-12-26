@@ -405,10 +405,9 @@ contains
         integer, intent(out), optional :: stat
         type(datetime_type) :: dt
         integer :: slen, ios, off_h, off_m, ms_end
-        integer :: max_day
+        integer :: max_day, nfrac, ncopy
         character(len=1) :: sign_ch
-        character(len=32) :: tmp_str
-        real(dp) :: ms_frac
+        character(len=3) :: ms_str
 
         if (present(stat)) stat = 0
         dt = datetime_type()
@@ -522,13 +521,18 @@ contains
                 if (present(stat)) stat = 1
                 return
             end if
-            tmp_str = '0' // str(20:ms_end)
-            read(tmp_str, *, iostat=ios) ms_frac
+            ! Keep the first three fractional digits as milliseconds.
+            ! Pad shorter fractions with zeros to preserve their value.
+            ! Ignore additional digits beyond millisecond precision.
+            nfrac = ms_end - 20
+            ncopy = min(nfrac, 3)
+            ms_str = '000'
+            ms_str(1:ncopy) = str(21:20+ncopy)
+            read(ms_str, '(I3)', iostat=ios) dt%millisecond
             if (ios /= 0) then
                 if (present(stat)) stat = 1
                 return
             end if
-            dt%millisecond = nint(ms_frac * 1000.0_dp)
         end if
 
         if (slen <= ms_end) return
