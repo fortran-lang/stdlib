@@ -1,6 +1,10 @@
 ## Unreleased
 
 Changes to the existing modules
+  - Change in module `stdlib_sparse`
+    - Fix `spmv` for CSR and CSC matrices with `sparse_lower` or
+      `sparse_upper` storage when a diagonal entry is not stored.
+    - Fix the hermitian `spmv` for CSC matrices with `sparse_upper` storage.
   - Change in module `stdlib_str2num`
     - Fix `to_num` for real kinds dropping the exponent when the integer
       part is longer than the digits read into the accumulator.
