@@ -148,6 +148,17 @@ module stdlib_intrinsics
     end interface
     public :: kahan_kernel
 
+    interface
+        #:for k, t, s in R_KINDS_TYPES + C_KINDS_TYPES
+        pure module function kahan_reduce_${s}$(n, partials, corrections) &
+                result(total)
+            integer(int64), intent(in) :: n
+            ${t}$, intent(in) :: partials(n), corrections(n)
+            ${t}$ :: total
+        end function
+        #:endfor
+    end interface
+
     interface stdlib_matmul
         !! version: experimental
         !!

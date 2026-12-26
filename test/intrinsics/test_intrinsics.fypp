@@ -26,6 +26,7 @@ subroutine collect_suite(testsuite)
         new_unittest('sum_mask_chunks', test_sum_mask_chunks), &
         new_unittest('sum_mask_dim', test_sum_mask_dim), &
         new_unittest('kahan_kernel_mask', test_kahan_kernel_mask), &
+        new_unittest('kahan_reduction', test_kahan_reduction), &
         new_unittest('dot_product', test_dot_product), &
         new_unittest('matmul', test_matmul) &
     ]
@@ -259,6 +260,58 @@ subroutine test_kahan_kernel_mask(error)
         if (allocated(error)) return
     end block
     #:endfor
+end subroutine
+
+subroutine test_kahan_reduction(error)
+    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_positive_inf
+    type(error_type), allocatable, intent(out) :: error
+    logical :: mask(65)
+    real(dp) :: inf
+
+    mask = .true.
+    mask(2::2) = .false.
+    #:for k, t, s in R_KINDS_TYPES + C_KINDS_TYPES
+    block
+        real(${k}$), parameter :: eps = epsilon(1._${k}$)
+        #:if 'complex' in t
+        ${t}$, parameter :: unit = (1._${k}$, -1._${k}$)
+        #:else
+        ${t}$, parameter :: unit = 1
+        #:endif
+        ${t}$ :: x(128), ones(65), expected
+
+        ! Each increment rounds away at one, but their sum is exact.
+        x = unit * (eps / 4)
+        x(1) = unit
+        ones = 1
+        expected = unit * (1 + 16 * eps)
+        call check(error, abs(stdlib_sum_kahan(x(:65)) - expected) <= eps, &
+            "small increments in Kahan sum, ${s}$")
+        if (allocated(error)) return
+        call check(error, &
+            abs(stdlib_dot_product_kahan(ones, x(:65)) - expected) <= eps, &
+            "small increments in Kahan dot product, ${s}$")
+        if (allocated(error)) return
+
+        expected = unit * (1 + 8 * eps)
+        call check(error, &
+            abs(stdlib_sum_kahan(x(:65), mask) - expected) <= eps, &
+            "small increments in masked Kahan sum, ${s}$")
+        if (allocated(error)) return
+
+        ! The first 64 terms cancel, leaving the 64 small corrections.
+        x(1:32) = unit
+        x(33:64) = -unit
+        expected = unit * (16 * eps)
+        call check(error, abs(stdlib_sum_kahan(x) - expected) <= eps, &
+            "Kahan sum after cancellation, ${s}$")
+        if (allocated(error)) return
+    end block
+    #:endfor
+
+    inf = ieee_value(1._dp, ieee_positive_inf)
+    call check(error, stdlib_sum_kahan([inf, 1._dp]) == inf, &
+        "Kahan sum with an infinite term")
 end subroutine
 
 subroutine test_dot_product(error)

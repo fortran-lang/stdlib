@@ -67,10 +67,7 @@ pure module function stdlib_dot_product_kahan_${s}$(a,b) result(p)
         call kahan_kernel( ${cnjg(t,'a(i:i+chunk-1)')}$*b(i:i+chunk-1) , abatch(1:chunk) , cbatch(1:chunk) )
     end do     
 
-    p = zero_${s}$
-    do i = 1, chunk
-        call kahan_kernel( abatch(i) , p , cbatch(i) )
-    end do      
+    p = kahan_reduce_${s}$(min(n, chunk), abatch, cbatch)
 end function
 #:endfor
 

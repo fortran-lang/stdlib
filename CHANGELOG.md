@@ -22,6 +22,8 @@ Changes to the existing modules
   - Preserve rectangular matrix dimensions in `coo2dense` and `csr2dense`.
     [#1228](https://github.com/fortran-lang/stdlib/issues/1228)
   - Change in module `stdlib_intrinsics`
+    - Preserve rounding corrections when combining partial sums in
+      `stdlib_sum_kahan` and `stdlib_dot_product_kahan`.
     - Fix inverted MASK inclusion in `stdlib_sum` and `stdlib_sum_kahan`.
       Update masked Kahan sum and compensation only for selected elements.
   - Fixed declaration order in external BLAS/LAPACK interfaces for compilation
