@@ -64,6 +64,33 @@ end function
 #:endfor
 
 #:for k, t, s in R_KINDS_TYPES + C_KINDS_TYPES
+module procedure kahan_reduce_${s}$
+    ${t}$ :: carry, correction, term, updated
+    integer :: i
+
+    ! Carry the rounding error from one addition to the next.
+    total = 0
+    carry = 0
+    correction = 0
+    do i = 1, n
+        term = partials(i) - carry
+        updated = total + term
+        carry = (updated - total) - term
+        total = updated
+        correction = correction + corrections(i)
+    end do
+    ! Apply the smaller corrections together so they survive cancellation.
+    total = total - (carry + correction)
+
+    ! An infinite sum can produce a NaN in the compensation.
+    #:if 'complex' in t
+    if (total%re /= total%re) total%re = sum(partials%re)
+    if (total%im /= total%im) total%im = sum(partials%im)
+    #:else
+    if (total /= total) total = sum(partials)
+    #:endif
+end procedure
+
 pure module function stdlib_sum_kahan_1d_${s}$(a) result(s)
     integer(ilp), parameter :: chunk = 64
     ${t}$, intent(in) :: a(:)
@@ -82,10 +109,7 @@ pure module function stdlib_sum_kahan_1d_${s}$(a) result(s)
       call kahan_kernel( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk) )
     end do 
 
-    s = zero_${s}$
-    do i = 1,chunk
-        call kahan_kernel( sbatch(i) , s , cbatch(i) )
-    end do
+    s = kahan_reduce_${s}$(min(n, chunk), sbatch, cbatch)
 end function
 
 pure module function stdlib_sum_kahan_1d_${s}$_mask(a,mask) result(s)
@@ -107,10 +131,7 @@ pure module function stdlib_sum_kahan_1d_${s}$_mask(a,mask) result(s)
       call kahan_kernel( a(i:i+chunk-1) , sbatch(1:chunk) , cbatch(1:chunk), mask(i:i+chunk-1) )
     end do 
 
-    s = zero_${s}$
-    do i = 1,chunk
-        call kahan_kernel( sbatch(i) , s , cbatch(i) )
-    end do
+    s = kahan_reduce_${s}$(min(n, chunk), sbatch, cbatch)
 end function
 #:endfor
 
