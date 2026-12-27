@@ -2343,6 +2343,13 @@ If `err` is not present, exceptions trigger an `error stop`.
 :language: fortran
 ```
 
+For an array of matrices, `dim` specifies the two dimensions of each matrix.
+The following example is built when the maximum rank is at least 4.
+
+```{literalinclude} ../examples/example_mnorm_batch.f90
+:language: fortran
+```
+
 ## `expm` - Computes the matrix exponential {#expm}
 
 ### Status

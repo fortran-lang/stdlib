@@ -12,6 +12,13 @@ jobs:
         os: [ubuntu-latest]
         toolchain: [{compiler: gcc, version: '13' }]
         fpm_versions: [v0.12.0, v0.14.0, current]
+        maxrank: [4]
+
+        include:
+          - os: ubuntu-latest
+            toolchain: {compiler: gcc, version: '13' }
+            fpm_versions: v0.14.0
+            maxrank: 2
 
     steps:
       - name: Checkout code
@@ -36,6 +43,13 @@ jobs:
         with:
           fpm-version: ${{ matrix.fpm_versions }}
 
-      - run: | # Use fpm gnu ci to check xdp and qp
+      - name: Build with maximum rank 2
+        if: matrix.maxrank == 2
+        run: |
+          python config/fypp_deployment.py --maxrank 2 --build
+          fpm run --example example_mnorm --flag '-cpp'
+
+      - if: matrix.maxrank == 4
+        run: | # Use fpm gnu ci to check xdp and qp
           python config/fypp_deployment.py --with_xdp --with_qp
           fpm test --profile release --flag '-DWITH_XDP -DWITH_QP'
