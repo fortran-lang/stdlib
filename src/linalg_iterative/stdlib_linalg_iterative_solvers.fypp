@@ -77,7 +77,7 @@ module stdlib_linalg_iterative_solvers
 
     !! version: experimental
     !!
-    !! stdlib_solve_cg_kernel interface for the conjugate gradient method.
+    !! Interface for the conjugate gradient method.
     !! Specifications: :doc:`/specs/stdlib_linalg_iterative_solvers`
     interface stdlib_solve_cg_kernel
         #:for k, t, s in R_KINDS_TYPES
@@ -123,7 +123,7 @@ module stdlib_linalg_iterative_solvers
 
     !! version: experimental
     !!
-    !! stdlib_solve_pcg_kernel interface for the preconditionned conjugate gradient method.
+    !! Interface for the preconditionned conjugate gradient method.
     !! Specifications: :doc:`/specs/stdlib_linalg_iterative_solvers`
     interface stdlib_solve_pcg_kernel
         #:for k, t, s in R_KINDS_TYPES
@@ -143,7 +143,7 @@ module stdlib_linalg_iterative_solvers
 
     !! version: experimental
     !!
-    !! stdlib_solve_bicgstab_kernel interface for the biconjugate gradient stabilized method.
+    !! Interface for the biconjugate gradient stabilized method.
     !! Specifications: :doc:`/specs/stdlib_linalg_iterative_solvers`
     interface stdlib_solve_bicgstab_kernel
         #:for k, t, s in R_KINDS_TYPES
@@ -163,7 +163,7 @@ module stdlib_linalg_iterative_solvers
 
     !! version: experimental
     !!
-    !! stdlib_solve_gmres_kernel interface for the restarted generalized minimal residual method.
+    !! Interface for the restarted generalized minimal residual method.
     !! Specifications: :doc:`/specs/stdlib_linalg_iterative_solvers`
     interface stdlib_solve_gmres_kernel
         #:for k, t, s in R_KINDS_TYPES
