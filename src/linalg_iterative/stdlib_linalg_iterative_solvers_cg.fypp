@@ -34,7 +34,7 @@ contains
             if(associated(workspace%callback)) call workspace%callback(x, norm_sq0, iter)
 
             R = B
-            call A%matvec(X, R, alpha= -one_${s}$, beta=one_${s}$, op='N') ! R = B - A*X
+            call A%internal_apply(X, R, alpha= -one_${s}$, beta=one_${s}$, op='N') ! R = B - A*X
             norm_sq = A%inner_product(R, R)
    
             P = R
@@ -43,7 +43,7 @@ contains
             beta = zero_${s}$
             if(associated(workspace%callback)) call workspace%callback(x, norm_sq, iter)
             do while( norm_sq >= tolsq .and. iter < maxiter)
-                call A%matvec(P,Ap, alpha= one_${s}$, beta=zero_${s}$, op='N') ! Ap = A*P
+                call A%internal_apply(P,Ap, alpha= one_${s}$, beta=zero_${s}$, op='N') ! Ap = A*P
 
                 alpha = norm_sq / A%inner_product(P, Ap)
                 
@@ -68,9 +68,9 @@ contains
     #:for k, t, s in R_KINDS_TYPES
     module subroutine stdlib_solve_cg_${matrix}$_${s}$(A,b,x,di,rtol,atol,maxiter,restart,workspace)
         #:if matrix == "dense"
-        ${t}$, intent(in) :: A(:,:)
+        ${t}$, intent(in), target :: A(:,:)
         #:else 
-        type(${matrix}$_${s}$_type), intent(in) :: A
+        type(${matrix}$_${s}$_type), intent(in), target :: A
         #:endif
         ${t}$, intent(in) :: b(:)
         ${t}$, intent(inout) :: x(:)
@@ -80,7 +80,7 @@ contains
         logical, intent(in), optional  :: restart
         type(stdlib_solver_workspace_${s}$_type), optional, intent(inout), target :: workspace
         !-------------------------
-        type(stdlib_linop_${s}$_type) :: op
+        type(linop_${matrix}$_${s}$_type) :: op
         type(stdlib_solver_workspace_${s}$_type), pointer :: workspace_
         integer :: n, maxiter_
         ${t}$ :: rtol_, atol_
@@ -95,14 +95,15 @@ contains
 
         !-------------------------
         ! internal memory setup
-        op%matvec => matvec
+        op%A => A
         ! op%inner_product => default_dot
         if(present(di))then
             di_ => di
-        else 
+        else
             allocate(di_(n),source=.false._int8)
         end if
-        
+        op%di => di_
+
         if(present(workspace)) then
             workspace_ => workspace
         else
@@ -125,24 +126,6 @@ contains
             deallocate( workspace_ )
         end if
         workspace_ => null()
-        contains
-        
-        subroutine matvec(x,y,alpha,beta,op)
-            #:if matrix == "dense"
-            use stdlib_linalg_blas, only: gemv
-            #:endif 
-            ${t}$, intent(in)  :: x(:)
-            ${t}$, intent(inout) :: y(:)
-            ${t}$, intent(in) :: alpha
-            ${t}$, intent(in) :: beta
-            character(1), intent(in) :: op
-            #:if matrix == "dense"
-            call gemv(op,m=size(A,1),n=size(A,2),alpha=alpha,a=A,lda=size(A,1),x=x,incx=1,beta=beta,y=y,incy=1)
-            #:else 
-            call spmv( A , x, y , alpha, beta , op)
-            #:endif
-            y = merge( zero_${s}$, y, di_ )
-        end subroutine
     end subroutine
 
     #:endfor
