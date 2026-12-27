@@ -123,7 +123,7 @@ contains
         if (i == 0) then
             if (is_windows .and. n < len_trim(p) .and. n == 2) then
                 ! drive root such as `C:\`
-                if (temp(2:2) == ':') then
+                if (temp(2:2) == ':' .and. index('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', temp(1:1)) > 0) then
                     head = temp // sep
                     tail = ''
                     return
@@ -137,9 +137,13 @@ contains
 
         head = temp(:i-1)
 
-        ! child of a root directory
-        if (scan(head, sep_chars) == 0) then
-            head = head // sep
+        ! Preserve the separator only for a child of a root directory.
+        if (i == 1) then
+            head = sep
+        else if (is_windows .and. i == 3) then
+            if (head(2:2) == ':' .and. index('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', head(1:1)) > 0) then
+                head = head // sep
+            end if
         end if
 
         tail = temp(i+1:)

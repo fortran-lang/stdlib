@@ -1,6 +1,7 @@
 module test_path
     use testdrive, only : new_unittest, unittest_type, error_type, check, skip_test
-    use stdlib_system, only: join_path, operator(/), split_path, OS_TYPE, OS_WINDOWS
+    use stdlib_system, only: join_path, operator(/), split_path, dir_name, path_sep, OS_TYPE, OS_WINDOWS
+    use stdlib_string_type, only: string_type, char
     implicit none
 contains
     !> Collect all exported unit tests
@@ -11,7 +12,10 @@ contains
         testsuite = [ &
             new_unittest('test_join_path', test_join_path), &
             new_unittest('test_join_path_operator', test_join_path_op), &
-            new_unittest('test_split_path', test_split_path) &
+            new_unittest('test_split_path', test_split_path), &
+            new_unittest('test_split_relative_path', test_split_relative_path), &
+            new_unittest('test_dir_name_relative', test_dir_name_relative), &
+            new_unittest('test_split_root_child', test_split_root_child) &
         ]
     end subroutine collect_suite
 
@@ -143,6 +147,100 @@ contains
             if (allocated(error)) return
         end if
     end subroutine test_split_path
+
+
+    subroutine test_split_relative_path(error)
+        type(error_type), allocatable, intent(out) :: error
+        character(:), allocatable :: head, tail
+
+        call split_path('data/input.txt', head, tail)
+        call checkpath(error, 'split_path-head', 'data', head)
+        if (allocated(error)) return
+        call checkpath(error, 'split_path-tail', 'input.txt', tail)
+        if (allocated(error)) return
+
+        call split_path('../x', head, tail)
+        call checkpath(error, 'split_path-head', '..', head)
+        if (allocated(error)) return
+        call checkpath(error, 'split_path-tail', 'x', tail)
+        if (allocated(error)) return
+
+        call split_path('./x', head, tail)
+        call checkpath(error, 'split_path-head', '.', head)
+        if (allocated(error)) return
+
+        call split_path('data/sub/x', head, tail)
+        call checkpath(error, 'split_path-head', 'data/sub', head)
+        if (allocated(error)) return
+
+        ! Existing repeated separators are not normalized.
+        call split_path('data//x', head, tail)
+        call checkpath(error, 'split_path-head', 'data/', head)
+        if (allocated(error)) return
+
+        call split_path('data/input.txt///', head, tail)
+        call checkpath(error, 'split_path-head', 'data', head)
+        if (allocated(error)) return
+        call checkpath(error, 'split_path-tail', 'input.txt', tail)
+    end subroutine test_split_relative_path
+
+    subroutine test_dir_name_relative(error)
+        type(error_type), allocatable, intent(out) :: error
+        type(string_type) :: head, tail
+        character(:), allocatable :: got
+
+        got = dir_name('../x')
+        call checkpath(error, 'dir_name', '..', got)
+        if (allocated(error)) return
+        head = dir_name(string_type('data/input.txt'))
+        got = char(head)
+        call checkpath(error, 'dir_name string', 'data', got)
+        if (allocated(error)) return
+        call split_path(string_type('data/input.txt'), head, tail)
+        got = char(head)
+        call checkpath(error, 'split_path-head string', 'data', got)
+        if (allocated(error)) return
+        got = char(tail)
+        call checkpath(error, 'split_path-tail string', 'input.txt', got)
+    end subroutine test_dir_name_relative
+
+    subroutine test_split_root_child(error)
+        type(error_type), allocatable, intent(out) :: error
+        character(:), allocatable :: head, tail
+
+        call split_path('/file', head, tail)
+        call checkpath(error, 'split_path-head', path_sep(), head)
+        if (allocated(error)) return
+        call checkpath(error, 'split_path-tail', 'file', tail)
+        if (allocated(error)) return
+
+        if (OS_TYPE() == OS_WINDOWS) then
+            call split_path('C:/file', head, tail)
+            call checkpath(error, 'split_path-head', 'C:\', head)
+            if (allocated(error)) return
+            call split_path('c:\file', head, tail)
+            call checkpath(error, 'split_path-head', 'c:\', head)
+            if (allocated(error)) return
+            call split_path('C:relative\file', head, tail)
+            call checkpath(error, 'split_path-head', 'C:relative', head)
+            if (allocated(error)) return
+            call split_path('1:/file', head, tail)
+            call checkpath(error, 'split_path-head', '1:', head)
+            if (allocated(error)) return
+            call split_path('1:/', head, tail)
+            call checkpath(error, 'split_path-head', '', head)
+            if (allocated(error)) return
+            call checkpath(error, 'split_path-tail', '1:', tail)
+            if (allocated(error)) return
+            call split_path('\\host\share\file', head, tail)
+            call checkpath(error, 'split_path-head', '\\host\share', head)
+            if (allocated(error)) return
+        else
+            call split_path('C:/file', head, tail)
+            call checkpath(error, 'split_path-head', 'C:', head)
+            if (allocated(error)) return
+        end if
+    end subroutine test_split_root_child
 
 end module test_path
 
