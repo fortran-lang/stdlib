@@ -501,6 +501,8 @@ contains
 
         ${t1}$, allocatable :: d0(:)
 
+        ${t1}$ :: xnan(3)
+
         allocate(d0(0))
 
         call check(error, ieee_is_nan(median(d0, d0 > 0))&
@@ -520,6 +522,18 @@ contains
                     , 'median(d${rank}$_${k1}$, d${rank}$_${k1}$ > 0)' ) 
         if (allocated(error)) return
         #:endfor
+
+        ! A NaN that the mask leaves out must not affect the result
+        xnan = [1._${k1}$, ieee_value(1._${k1}$, ieee_quiet_nan), 3._${k1}$]
+        call check(error&
+                    , abs(median(xnan, [.true., .false., .true.]) - 2._${k1}$) < ${k1}$tol&
+                    , 'median(xnan, mask): masked-out NaN should be ignored' )
+        if (allocated(error)) return
+
+        call check(error&
+                    , ieee_is_nan(median(xnan, [.true., .true., .true.]))&
+                    , 'median(xnan, mask): selected NaN should give NaN' )
+        if (allocated(error)) return
 
     end subroutine
 

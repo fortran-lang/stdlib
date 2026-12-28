@@ -1,6 +1,10 @@
 ## Unreleased
 
 Changes to the existing modules
+  - Change in module `stdlib_stats`
+    - Fix `median` with `mask` returning NaN when a NaN is only in an element
+      excluded by `mask`.
+      [#1269](https://github.com/fortran-lang/stdlib/issues/1269)
   - Change in module `stdlib_sparse`
     - Fix `spmv` for CSR and CSC matrices with `sparse_lower` or
       `sparse_upper` storage when a diagonal entry is not stored.
