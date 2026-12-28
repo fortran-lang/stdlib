@@ -1,3 +1,4 @@
+#include "stdlib_system_feature_test.h"
 #include <sys/types.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,7 +9,6 @@
 #ifdef _WIN32
 #include <windows.h>
 #else
-#define _POSIX_C_SOURCE 199309L
 #include <sys/wait.h>
 #include <sys/stat.h>  
 #include <unistd.h>
