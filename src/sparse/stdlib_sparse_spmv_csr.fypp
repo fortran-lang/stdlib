@@ -49,9 +49,9 @@ contains
         integer(ilp) :: i, j
         integer(ilp) :: nrows
         #:if rank == 1
-        ${t1}$ :: aux, aux2
+        ${t1}$ :: aux, aux2, aux3
         #:else
-        ${t1}$ :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1))
+        ${t1}$ :: aux(size(vec_x,dim=1)), aux2(size(vec_x,dim=1)), aux3(size(vec_x,dim=1))
         #:endif
         
         nrows = size(rowptr)-1
@@ -75,29 +75,18 @@ contains
                     end do
                 end do
                 
-            else if( storage == sparse_lower .and. op/=sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op/=sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_${s1}$
                     aux2 = alpha * vec_x(${rksfx2(rank-1)}$i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(${rksfx2(rank-1)}$i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + data(j) * vec_x(${rksfx2(rank-1)}$col(j))
                         vec_y(${rksfx2(rank-1)}$col(j)) = vec_y(${rksfx2(rank-1)}$col(j)) + data(j) * aux2
                     end do
-                    aux = alpha * aux + data(j) * aux2
-                    vec_y(${rksfx2(rank-1)}$i) = vec_y(${rksfx2(rank-1)}$i) + aux
+                    vec_y(${rksfx2(rank-1)}$i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
 
-            else if( storage == sparse_upper .and. op/=sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(${rksfx2(rank-1)}$i) * data(rowptr(i))
-                    aux2 = alpha * vec_x(${rksfx2(rank-1)}$i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + data(j) * vec_x(${rksfx2(rank-1)}$col(j))
-                        vec_y(${rksfx2(rank-1)}$col(j)) = vec_y(${rksfx2(rank-1)}$col(j)) + data(j) * aux2
-                    end do
-                    vec_y(${rksfx2(rank-1)}$i) = vec_y(${rksfx2(rank-1)}$i) + alpha * aux
-                end do
-                
             #:if t1.startswith('complex')
             else if( storage == sparse_full .and. op==sparse_op_hermitian) then
                 do i = 1, nrows
@@ -107,27 +96,16 @@ contains
                     end do
                 end do
 
-            else if( storage == sparse_lower .and. op==sparse_op_hermitian )then
+            else if( storage /= sparse_full .and. op==sparse_op_hermitian )then
                 do i = 1 , nrows
                     aux  = zero_${s1}$
                     aux2 = alpha * vec_x(${rksfx2(rank-1)}$i)
-                    do j = rowptr(i), rowptr(i+1)-2
+                    aux3 = vec_y(${rksfx2(rank-1)}$i)
+                    do j = rowptr(i), rowptr(i+1)-1
                         aux = aux + conjg(data(j)) * vec_x(${rksfx2(rank-1)}$col(j))
                         vec_y(${rksfx2(rank-1)}$col(j)) = vec_y(${rksfx2(rank-1)}$col(j)) + conjg(data(j)) * aux2
                     end do
-                    aux = alpha * aux + conjg(data(j)) * aux2
-                    vec_y(${rksfx2(rank-1)}$i) = vec_y(${rksfx2(rank-1)}$i) + aux
-                end do
-
-            else if( storage == sparse_upper .and. op==sparse_op_hermitian )then
-                do i = 1 , nrows
-                    aux  = vec_x(${rksfx2(rank-1)}$i) * conjg(data(rowptr(i)))
-                    aux2 = alpha * vec_x(${rksfx2(rank-1)}$i)
-                    do j = rowptr(i)+1, rowptr(i+1)-1
-                        aux = aux + conjg(data(j)) * vec_x(${rksfx2(rank-1)}$col(j))
-                        vec_y(${rksfx2(rank-1)}$col(j)) = vec_y(${rksfx2(rank-1)}$col(j)) + conjg(data(j)) * aux2
-                    end do
-                    vec_y(${rksfx2(rank-1)}$i) = vec_y(${rksfx2(rank-1)}$i) + alpha * aux
+                    vec_y(${rksfx2(rank-1)}$i) = aux3 + alpha * aux ! aux already holds the diagonal, if it is stored
                 end do
             #:endif
             end if

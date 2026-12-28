@@ -5,9 +5,19 @@ Changes to the existing modules
     - Fix `median` with `mask` returning NaN when a NaN is only in an element
       excluded by `mask`.
       [#1269](https://github.com/fortran-lang/stdlib/issues/1269)
+  - Change in module `stdlib_sparse`
+    - Fix `spmv` for CSR and CSC matrices with `sparse_lower` or
+      `sparse_upper` storage when a diagonal entry is not stored.
+    - Fix the hermitian `spmv` for CSC matrices with `sparse_upper` storage.
   - Change in module `stdlib_str2num`
     - Fix `to_num` for real kinds dropping the exponent when the integer
       part is longer than the digits read into the accumulator.
+    - Fix `to_num` for real kinds losing digits, or returning zero, when the
+      number starts with many zeros, such as `0.000000000000000001234567`. In
+      double precision, `to_num` also no longer overflows on 19-digit numbers
+      such as `9999999999999999999`.
+    - Fix `to_num` for double and higher precision returning zero for numbers
+      close to the smallest representable ones, such as `1e-310`.
   - Change in module `stdlib_linalg_iterative_solvers`
     - Fix memory leak in `stdlib_solve_pcg`, `stdlib_solve_bicgstab` and
       `stdlib_solve_gmres`: the internal preconditioner operator was not
