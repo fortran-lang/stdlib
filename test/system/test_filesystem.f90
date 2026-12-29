@@ -226,6 +226,13 @@ contains
             call execute_command_line(cmd, exitstat=ios, cmdstat=iocmd, cmdmsg=msg)
         end if
 
+        ! Select the matching command to remove the link
+        if (is_windows()) then
+            cmd = 'del /q '//link_name
+        else
+            cmd = 'rm '//link_name
+        end if
+
         call check(error, ios == 0 .and. iocmd == 0, "Cannot create symlink!: " // trim(msg))
 
         if (allocated(error)) then
@@ -240,7 +247,7 @@ contains
 
         if (allocated(error)) then
             ! Clean up: remove the link
-            call execute_command_line("rm " // link_name, exitstat=ios, cmdstat=iocmd, cmdmsg=msg)
+            call execute_command_line(cmd, exitstat=ios, cmdstat=iocmd, cmdmsg=msg)
             call check(error, ios == 0 .and. iocmd == 0, error%message // " and &
                 & cannot delete link: " // trim(msg))
 
@@ -255,7 +262,7 @@ contains
 
         if (allocated(error)) then
             ! Clean up: remove the link
-            call execute_command_line("rm " // link_name, exitstat=ios, cmdstat=iocmd, cmdmsg=msg)
+            call execute_command_line(cmd, exitstat=ios, cmdstat=iocmd, cmdmsg=msg)
             call check(error, ios == 0 .and. iocmd == 0, error%message // " and &
                 & cannot delete link: " // trim(msg))
 
@@ -266,7 +273,7 @@ contains
         end if
 
         ! Clean up: remove the link
-        call execute_command_line("rm " // link_name, exitstat=ios, cmdstat=iocmd, cmdmsg=msg)
+        call execute_command_line(cmd, exitstat=ios, cmdstat=iocmd, cmdmsg=msg)
         call check(error, ios == 0 .and. iocmd == 0, "Cannot delete link: " // trim(msg))
 
         if (allocated(error)) then
