@@ -431,17 +431,18 @@ contains
         end if
 
         ! Read second qualifier: general, symmetric, skew-symmetric, hermitian
+        ! Stop right after the keyword: the caller skips the rest of the banner line
         if( starts_with(ffp, "general") ) then
-            ffp => ffp(9:) ! general
+            ffp => ffp(8:) ! general
             header%symmetry = MS_general
         else if( starts_with(ffp, "symmetric") ) then
-            ffp => ffp(11:) ! symmetric
+            ffp => ffp(10:) ! symmetric
             header%symmetry = MS_symmetric
         else if( starts_with(ffp, "skew-symmetric") ) then
-            ffp => ffp(16:) ! skew-symmetric
+            ffp => ffp(15:) ! skew-symmetric
             header%symmetry = MS_skew_symmetric
         else if( starts_with(ffp, "hermitian") ) then
-            ffp => ffp(11:) ! hermitian
+            ffp => ffp(10:) ! hermitian
             header%symmetry = MS_hermitian
         else
             err = 1
