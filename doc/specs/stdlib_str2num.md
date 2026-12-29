@@ -59,8 +59,11 @@ conversion stopped together with a status code.
 `number`: argument has `intent(out)` and is of numerical type (that is of
 `integer` or of `real`).
 
-`position`: argument has `intent(out)` and is of type `integer(int8)`. It is
-the position of the first character after the converted number.
+`position`: argument has `intent(out)` and is of type `integer` or
+`integer(int8)`. It is the position of the first character after the
+converted number. With `integer(int8)`, if that position is larger than
+`huge(position)`, `position` is set to `huge(position)` and `status` is
+nonzero.
 
 `status`: argument has `intent(out)` and is of type `integer(int8)`. A value of
 zero indicates a successful conversion.
