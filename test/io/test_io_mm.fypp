@@ -26,7 +26,8 @@ contains
 
         testsuite = [ &
             new_unittest('io_mm_array', test_io_mm_array), &
-            new_unittest('io_mm_coordinate', test_io_mm_coordinate) &
+            new_unittest('io_mm_coordinate', test_io_mm_coordinate), &
+            new_unittest('io_mm_no_comment', test_io_mm_no_comment) &
         ]
     end subroutine
 
@@ -565,6 +566,46 @@ contains
         if (stat == 0) then
             close(u, status="delete")
         end if
+    end subroutine
+
+    !> Comment lines are optional: the size line may follow the banner directly
+    subroutine test_io_mm_no_comment(error)
+        type(error_type), allocatable, intent(out) :: error
+        real(dp), allocatable :: matrix(:, :), data(:)
+        integer, allocatable :: index(:, :)
+        integer :: u, stat
+        character(len=*), parameter :: fname = "test_mmio_no_comment.mtx"
+        character(len=*), parameter :: crlf = achar(13)//achar(10)
+
+        open(newunit=u, file=fname, status="replace", access="stream", form="unformatted")
+        write(u) "%%MatrixMarket matrix array real general"//new_line('a')// &
+            "2 2"//new_line('a')//"1.0"//new_line('a')//"2.0"//new_line('a')// &
+            "3.0"//new_line('a')//"4.0"//new_line('a')
+        close(u)
+        call load_mm(fname, matrix, iostat=stat)
+        call check(error, stat == 0, "MM array without comments: load failed")
+        if (allocated(error)) return
+        call check(error, all(shape(matrix) == [2, 2]), "MM array without comments: wrong shape")
+        if (allocated(error)) return
+        call check(error, all(matrix == reshape([1.0_dp, 2.0_dp, 3.0_dp, 4.0_dp], [2, 2])), &
+            "MM array without comments: wrong values")
+        if (allocated(error)) return
+
+        open(newunit=u, file=fname, status="replace", access="stream", form="unformatted")
+        write(u) "%%MatrixMarket matrix coordinate real general"//crlf// &
+            "2 2 2"//crlf//"1 1 5.0"//crlf//"2 1 6.0"//crlf
+        close(u)
+        call load_mm(fname, index, data, iostat=stat)
+        call check(error, stat == 0, "MM coordinate without comments: load failed")
+        if (allocated(error)) return
+        call check(error, size(data) == 2, "MM coordinate without comments: wrong nnz")
+        if (allocated(error)) return
+        call check(error, all(index(:, 1) == [1, 1]) .and. all(index(:, 2) == [2, 1]) &
+            .and. all(data == [5.0_dp, 6.0_dp]), "MM coordinate without comments: wrong entries")
+        if (allocated(error)) return
+
+        open(newunit=u, file=fname, status="old", iostat=stat)
+        if (stat == 0) close(u, status="delete")
     end subroutine
 
 end module
