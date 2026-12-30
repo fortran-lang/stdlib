@@ -39,11 +39,11 @@ if(CMAKE_Fortran_COMPILER_ID STREQUAL GNU
 endif()
 
 # --- compiler feature checks
+# Compile-time probes so configuration also works when cross compiling.
 include(CheckFortranSourceCompiles)
-include(CheckFortranSourceRuns)
-check_fortran_source_runs("i=0; error stop i; end" f18errorstop)
+check_fortran_source_compiles("i=0; error stop i; end" f18errorstop SRC_EXT f90)
 check_fortran_source_compiles("real, allocatable :: array(:, :, :, :, :, :, :, :, :, :); end" f03rank SRC_EXT f90)
-check_fortran_source_runs("use, intrinsic :: iso_fortran_env, only : real128; real(real128) :: x; x = x+1; end" f03real128)
+check_fortran_source_compiles("use, intrinsic :: iso_fortran_env, only : real128; real(real128) :: x; x = x+1; end" f03real128 SRC_EXT f90)
 
 if(NOT DEFINED CMAKE_MAXIMUM_RANK)
   set(CMAKE_MAXIMUM_RANK 4 CACHE STRING "Maximum array rank for generated procedures")
@@ -159,6 +159,17 @@ if(BUILD_TESTING)
   enable_testing()
   add_subdirectory(test)
   add_subdirectory(example)
+  add_test(
+    NAME cross_compile_feature_checks
+    COMMAND ${CMAKE_COMMAND}
+      -S "${PROJECT_SOURCE_DIR}"
+      -B "${CMAKE_CURRENT_BINARY_DIR}/cross_compile_feature_checks"
+      "-DCMAKE_TOOLCHAIN_FILE=${PROJECT_SOURCE_DIR}/config/cmake/cross_compile.cmake"
+      -DBUILD_TESTING=OFF
+      -DFIND_BLAS=OFF
+      "-DCMAKE_Fortran_COMPILER=${CMAKE_Fortran_COMPILER}"
+      "-DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}"
+  )
 endif()
 
 install(EXPORT ${PROJECT_NAME}-targets

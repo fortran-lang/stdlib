@@ -36,6 +36,9 @@ Changes to the existing modules
       [#1187](https://github.com/fortran-lang/stdlib/issues/1187)
 
 Changes to the existing build system
+  - Fixed CMake configuration when cross compiling by using compile time
+    feature checks instead of try_run
+    [#654](https://github.com/fortran-lang/stdlib/issues/654)
   - Added configuration and CI workflow for automating release notes generation
     [#984](https://github.com/fortran-lang/stdlib/issues/984)
   - Fixed absolute paths in generated pkg-config file for external BLAS/LAPACK 

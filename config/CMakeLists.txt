@@ -15,27 +15,34 @@ set(CMAKE_MODULE_PATH "${CMAKE_MODULE_PATH}" PARENT_SCOPE)
 
 # Check for available features
 # Note: users can overwrite the automatic check by setting the value at configure time
-include(CheckFortranSourceRuns)
+# Compile-time probes so configuration also works when cross compiling.
+include(CheckFortranSourceCompiles)
 if (NOT DEFINED WITH_CBOOL)
-  check_fortran_source_runs(
-    "use, intrinsic :: iso_c_binding, only: c_bool; integer, parameter :: lk = kind(.true.)
-     if (c_bool == lk) stop 1
+  check_fortran_source_compiles(
+    "use, intrinsic :: iso_c_binding, only: c_bool
+     integer, parameter :: ok = 1 / (c_bool - kind(.true.))
      end"
-    WITH_CBOOL
+    WITH_CBOOL SRC_EXT f90
   )
   set(WITH_CBOOL ${WITH_CBOOL} PARENT_SCOPE)
 endif()
 if (NOT DEFINED WITH_QP)
-  check_fortran_source_runs(
-    "if (selected_real_kind(33) == -1) stop 1; end"
-    WITH_QP
+  check_fortran_source_compiles(
+    "integer, parameter :: qp = selected_real_kind(33)
+     real(kind=qp) :: x
+     end"
+    WITH_QP SRC_EXT f90
   )
   set(WITH_QP ${WITH_QP} PARENT_SCOPE)
 endif()
 if (NOT DEFINED WITH_XDP)
-  check_fortran_source_runs(
-    "if (any(selected_real_kind(18) == [-1, selected_real_kind(33)])) stop 1; end"
-    WITH_XDP
+  check_fortran_source_compiles(
+    "integer, parameter :: xdp = selected_real_kind(18)
+     integer, parameter :: qp = selected_real_kind(33)
+     integer, parameter :: ok = 1 / (xdp - qp)
+     real(kind=xdp) :: x
+     end"
+    WITH_XDP SRC_EXT f90
   )
   set(WITH_XDP ${WITH_XDP} PARENT_SCOPE)
 endif()
