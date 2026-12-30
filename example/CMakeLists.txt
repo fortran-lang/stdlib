@@ -1,17 +1,27 @@
 macro(ADD_EXAMPLE name)
     add_executable(example_${name} example_${name}.f90)
     target_link_libraries(example_${name} "${PROJECT_NAME}")
+    if("${ARGN}" STREQUAL "")
+        set(example_working_directory "${CMAKE_CURRENT_SOURCE_DIR}")
+    else()
+        set(example_working_directory "${ARGN}")
+    endif()
     add_test(NAME ${name}
-             COMMAND $<TARGET_FILE:example_${name}> ${CMAKE_CURRENT_BINARY_DIR}
-             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+             COMMAND $<TARGET_FILE:example_${name}> "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}"
+             WORKING_DIRECTORY "${example_working_directory}")
 endmacro(ADD_EXAMPLE)
 
 macro(ADD_EXAMPLEPP name)
     add_executable(example_${name} example_${name}.F90)
     target_link_libraries(example_${name} "${PROJECT_NAME}")
+    if("${ARGN}" STREQUAL "")
+        set(example_working_directory "${CMAKE_CURRENT_SOURCE_DIR}")
+    else()
+        set(example_working_directory "${ARGN}")
+    endif()
     add_test(NAME ${name}
-             COMMAND $<TARGET_FILE:example_${name}> ${CMAKE_CURRENT_BINARY_DIR}
-             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+             COMMAND $<TARGET_FILE:example_${name}> "${CMAKE_CURRENT_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}"
+             WORKING_DIRECTORY "${example_working_directory}")
 endmacro(ADD_EXAMPLEPP)
 
 
