@@ -399,6 +399,38 @@ subroutine test_matmul(error)
         if (allocated(error)) return
     end block
     #:endfor
+
+    #:for k, t, s in R_KINDS_TYPES
+    block
+        ${t}$ :: x(20,15), y(15,10), z(10,20), w(20,15), v(15,15), r(20,20), r1(20,20), q(20,15), q1(20,15)
+
+        call random_number(x)
+        call random_number(y)
+        call random_number(z)
+        call random_number(w)
+        call random_number(v)
+        x = x / mnorm(x, 1)
+        y = y / mnorm(y, 1)
+        z = z / mnorm(z, 1)
+        w = w / mnorm(w, 1)
+        v = v / mnorm(v, 1)
+
+        r = stdlib_matmul(x, y, z) ! the optimal order is ((xy)z)
+        r1 = matmul(matmul(x, y), z)
+        call check(error, mnorm(r-r1, 1) <= 20*epsilon(0._${k}$), "real, ${k}$, 3 args, (xy)z: error too large")
+        if (allocated(error)) return
+
+        q = stdlib_matmul(x, y, z, w) ! the optimal order is ((xy)(zw))
+        q1 = matmul(matmul(x, y), matmul(z, w))
+        call check(error, mnorm(q-q1, 1) <= 20*epsilon(0._${k}$), "real, ${k}$, 4 args, (xy)(zw): error too large")
+        if (allocated(error)) return
+
+        q = stdlib_matmul(x, v, y, z, w) ! the optimal order is ((x(vy))(zw))
+        q1 = matmul(matmul(x, matmul(v, y)), matmul(z, w))
+        call check(error, mnorm(q-q1, 1) <= 20*epsilon(0._${k}$), "real, ${k}$, 5 args, (x(vy))(zw): error too large")
+        if (allocated(error)) return
+    end block
+    #:endfor
 end subroutine test_matmul
     
 end module test_intrinsics

@@ -28,6 +28,8 @@ Changes to the existing modules
   - Change in module `stdlib_intrinsics`
     - Fix inverted MASK inclusion in `stdlib_sum` and `stdlib_sum_kahan`.
       Update masked Kahan sum and compensation only for selected elements.
+    - Fix `stdlib_matmul` returning wrong products of three or more matrices
+      when the cheapest order starts with the first two.
   - Fixed declaration order in external BLAS/LAPACK interfaces for compilation
     with gfortran under `-std=f2018`
     [#1210](https://github.com/fortran-lang/stdlib/issues/1210)

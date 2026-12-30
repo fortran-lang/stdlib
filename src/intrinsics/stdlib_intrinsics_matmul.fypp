@@ -71,7 +71,7 @@ contains
             call gemm('N', 'N', m, n, k, one_${s}$, m1, m, m2, k, zero_${s}$, temp, m)
             m = p(start)
             n = p(start + 3)
-            k = p(start + 1)
+            k = p(start + 2)
             call gemm('N', 'N', m, n, k, one_${s}$, temp, m, m3, k, zero_${s}$, r, m)
         else
             ! our internal functions are incorrent, abort
@@ -242,7 +242,7 @@ contains
                 call gemm('N', 'N', m, n, k, one_${s}$, temp, m, temp1, k, zero_${s}$, res, m)
             case (3)
                 ! (m1*m2*m3)*(m4*m5)
-                temp = matmul_chain_mult_${s}$_3(m1, m2, m3, 3, s, p)
+                temp = matmul_chain_mult_${s}$_3(m1, m2, m3, 1, s, p)
 
                 m = p(4)
                 n = p(6)
