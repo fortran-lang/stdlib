@@ -46,6 +46,7 @@ contains
               #:endfor
             #:endfor
             , new_unittest("chaining-maps-removal-spec", test_removal_spec) &
+            , new_unittest("chaining-maps-existing-keys", test_existing_keys) &
             ]
 
     end subroutine collect_stdlib_chaining_maps
@@ -233,6 +234,31 @@ contains
 
             call map % remove(transfer( test_8_bits( index2:index2+test_block-1, 5 ), char_size ), existed)
             call check(error, existed,  "Character Key generic interface not found in entry removal.")
+        end do
+
+    end subroutine
+
+    subroutine test_existing_keys(error)
+        !! Adding keys that are already in the map must not change it
+        type(error_type), allocatable, intent(out) :: error
+
+        type(chaining_hashmap_type) :: map
+        integer, parameter :: n_max = 200
+        integer :: n, pass
+        logical :: conflict, present
+
+        do pass = 1, 2
+            do n = 1, n_max
+                call map%map_entry([n], conflict=conflict)
+                call check(error, conflict .eqv. (pass == 2), "chaining-existing-keys: wrong conflict flag.")
+                if (allocated(error)) return
+            end do
+        end do
+
+        do n = 1, 2*n_max
+            call map%key_test([n], present)
+            call check(error, present .eqv. (n <= n_max), "chaining-existing-keys: wrong result of key_test.")
+            if (allocated(error)) return
         end do
 
     end subroutine
