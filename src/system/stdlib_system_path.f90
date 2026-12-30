@@ -186,4 +186,45 @@ contains
 
         call split_path(p, dir, temp)
     end function dir_name_string
+
+    module subroutine split_ext_char(p, root, ext)
+        character(*), intent(in) :: p
+        character(:), allocatable, intent(out) :: root, ext
+        character(:), allocatable :: sep_chars
+        integer :: n, i_sep, i_dot
+
+        if (OS_TYPE() == OS_WINDOWS) then
+            sep_chars = '/\'
+        else
+            sep_chars = path_sep()
+        end if
+
+        n = len_trim(p)
+        i_sep = scan(p(:n), sep_chars, back=.true.)
+        i_dot = scan(p(:n), '.', back=.true.)
+
+        ! The dot must be in the last component and follow a non-dot character
+        if (i_dot > i_sep + 1) then
+            if (verify(p(i_sep+1:i_dot-1), '.') > 0) then
+                root = p(:i_dot-1)
+                ext = p(i_dot:n)
+                return
+            end if
+        end if
+
+        root = p(:n)
+        ext = ''
+    end subroutine split_ext_char
+
+    module subroutine split_ext_string(p, root, ext)
+        type(string_type), intent(in) :: p
+        type(string_type), intent(out) :: root, ext
+
+        character(:), allocatable :: root_char, ext_char
+
+        call split_ext(char(p), root_char, ext_char)
+
+        call move(root_char, root)
+        call move(ext_char, ext)
+    end subroutine split_ext_string
 end submodule stdlib_system_path

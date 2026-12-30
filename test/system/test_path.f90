@@ -1,6 +1,7 @@
 module test_path
     use testdrive, only : new_unittest, unittest_type, error_type, check, skip_test
-    use stdlib_system, only: join_path, operator(/), split_path, OS_TYPE, OS_WINDOWS
+    use stdlib_system, only: join_path, operator(/), split_path, split_ext, OS_TYPE, OS_WINDOWS
+    use stdlib_string_type, only: string_type, char
     implicit none
 contains
     !> Collect all exported unit tests
@@ -11,7 +12,9 @@ contains
         testsuite = [ &
             new_unittest('test_join_path', test_join_path), &
             new_unittest('test_join_path_operator', test_join_path_op), &
-            new_unittest('test_split_path', test_split_path) &
+            new_unittest('test_split_path', test_split_path), &
+            new_unittest('test_split_ext', test_split_ext), &
+            new_unittest('test_split_ext_string', test_split_ext_string) &
         ]
     end subroutine collect_suite
 
@@ -143,6 +146,80 @@ contains
             if (allocated(error)) return
         end if
     end subroutine test_split_path
+
+    subroutine check_split_ext(error, p, root, ext)
+        type(error_type), allocatable, intent(out) :: error
+        character(len=*), intent(in) :: p, root, ext
+        character(len=:), allocatable :: got_root, got_ext
+
+        call split_ext(p, got_root, got_ext)
+        call checkpath(error, "split_ext('"//p//"')-root", root, got_root)
+        if (allocated(error)) return
+        call checkpath(error, "split_ext('"//p//"')-ext", ext, got_ext)
+    end subroutine check_split_ext
+
+    subroutine test_split_ext(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        call check_split_ext(error, 'data/run1.csv', 'data/run1', '.csv')
+        if (allocated(error)) return
+
+        ! Only the last extension is split off
+        call check_split_ext(error, 'archive.tar.gz', 'archive.tar', '.gz')
+        if (allocated(error)) return
+
+        ! A dot in a directory name is not an extension
+        call check_split_ext(error, 'data.v2/run1', 'data.v2/run1', '')
+        if (allocated(error)) return
+        call check_split_ext(error, 'data.v2/', 'data.v2/', '')
+        if (allocated(error)) return
+
+        ! Leading dots do not start an extension
+        call check_split_ext(error, '.bashrc', '.bashrc', '')
+        if (allocated(error)) return
+        call check_split_ext(error, 'home/..hidden', 'home/..hidden', '')
+        if (allocated(error)) return
+        call check_split_ext(error, '.bashrc.bak', '.bashrc', '.bak')
+        if (allocated(error)) return
+
+        call check_split_ext(error, 'file.', 'file', '.')
+        if (allocated(error)) return
+        call check_split_ext(error, 'file', 'file', '')
+        if (allocated(error)) return
+        call check_split_ext(error, '.', '.', '')
+        if (allocated(error)) return
+        call check_split_ext(error, '..', '..', '')
+        if (allocated(error)) return
+        call check_split_ext(error, '', '', '')
+        if (allocated(error)) return
+
+        ! Trailing blanks are ignored
+        call check_split_ext(error, 'run1.csv  ', 'run1', '.csv')
+        if (allocated(error)) return
+
+        if (OS_TYPE() == OS_WINDOWS) then
+            call check_split_ext(error, 'C:\data\run1.csv', 'C:\data\run1', '.csv')
+            if (allocated(error)) return
+            call check_split_ext(error, 'C:\data.v2\run1', 'C:\data.v2\run1', '')
+            if (allocated(error)) return
+            call check_split_ext(error, 'C:\data.v2/run1', 'C:\data.v2/run1', '')
+            if (allocated(error)) return
+        else
+            ! A backslash is not a separator here
+            call check_split_ext(error, 'data.v2\run1', 'data', '.v2\run1')
+            if (allocated(error)) return
+        end if
+    end subroutine test_split_ext
+
+    subroutine test_split_ext_string(error)
+        type(error_type), allocatable, intent(out) :: error
+        type(string_type) :: root, ext
+
+        call split_ext(string_type('data/run1.csv'), root, ext)
+        call check(error, char(root), 'data/run1')
+        if (allocated(error)) return
+        call check(error, char(ext), '.csv')
+    end subroutine test_split_ext_string
 
 end module test_path
 
