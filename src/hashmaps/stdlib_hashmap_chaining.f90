@@ -545,7 +545,7 @@ contains
         integer(int_hash)                      :: hash_val
         integer(int_index)                     :: inmap
         type(chaining_map_entry_type), pointer :: new_ent
-        type(chaining_map_entry_type), pointer :: gentry, pentry, sentry
+        type(chaining_map_entry_type), pointer :: gentry, pentry
         character(*), parameter :: procedure = 'MAP_ENTRY'
 
         ! Check that map is initialized.  
@@ -559,7 +559,6 @@ contains
         map % call_count = map % call_count + 1
         hash_index = fibonacci_hash( hash_val, map % nbits )
         pentry => map % slots(hash_index) % target
-        sentry => pentry
 
         do
             gentry => pentry
@@ -567,10 +566,7 @@ contains
             if ( .not. associated( gentry ) ) then
                 call allocate_chaining_map_entry( map, new_ent )
                 new_ent % hash_val = hash_val
-! Adding to tail of chain doesn't work on gfortran
-!                new_ent % next => sentry
-!                sentry => new_ent
-! Adding to head of chain works on gfortran
+! Add to head of chain
                 new_ent % next => map % slots(hash_index) % target
                 map % slots(hash_index) % target => new_ent
                 call copy_key( key, new_ent % key )
@@ -594,12 +590,6 @@ contains
             else if ( hash_val == gentry % hash_val ) then
                 if ( key == gentry % key ) then
                     inmap = gentry % inmap
-                    if ( .not. associated( pentry, sentry ) ) then
-                        ! Swap to front
-                        pentry => gentry % next
-                        gentry % next => sentry
-                        sentry => gentry
-                    end if
                     if ( present(conflict) ) then
                         conflict = .true.
                     else

@@ -23,6 +23,8 @@ Changes to the existing modules
   - Change in module `stdlib_hashmaps`
     - Fix memory leak in `chaining_hashmap_type` `remove`: a map entry was
       allocated and immediately orphaned on every call.
+    - Fix endless loops and lost entries in `chaining_hashmap_type` after
+      `map_entry` is called with a key that is already in the map.
   - Preserve rectangular matrix dimensions in `coo2dense` and `csr2dense`.
     [#1228](https://github.com/fortran-lang/stdlib/issues/1228)
   - Change in module `stdlib_intrinsics`
