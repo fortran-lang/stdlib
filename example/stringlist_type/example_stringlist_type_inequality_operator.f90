@@ -23,7 +23,7 @@ program example_inequality_operator
   res = (stringlist /= ["#111", "#222", "#333", "#444"])
 ! res <-- .true.
 
-  print'(a)', stringlist /= ["#4", "#3", "#1"]
+  print'(l1)', stringlist /= ["#4", "#3", "#1"]
 ! .true.
 
 end program example_inequality_operator
