@@ -34,6 +34,9 @@ Changes to the existing modules
   - Change in module `stdlib_system`
     - Added `set_environment_variable` and `delete_environment_variable`
       [#1187](https://github.com/fortran-lang/stdlib/issues/1187)
+  - Change in module `stdlib_linalg`
+    - Fix the 1-norm of `complex` arrays in `norm` and `get_norm`, which summed
+      the absolute values of the real and imaginary parts.
 
 Changes to the existing build system
   - Added configuration and CI workflow for automating release notes generation

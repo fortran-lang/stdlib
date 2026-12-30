@@ -92,10 +92,15 @@ module test_linalg_norm
         slice = twod(::2,3) 
         call check(error,abs(norm(twod(::2,3),2)-norm(slice,2))<tol*max(1.0_${rk}$,norm(twod(::2,3),2)), &
                          'column ${rt}$ norm(t(::2,3),2)')
-        if (allocated(error)) return                
+        if (allocated(error)) return
 
-        
-        
+        #:if rt.startswith('complex')
+        ! The 1-norm is the sum of the absolute values
+        call check(error,abs(norm([(3.0_${rk}$,4.0_${rk}$),(0.0_${rk}$,-2.0_${rk}$)],1)-7.0_${rk}$)<tol,&
+                         'complex 1-norm is the sum of absolute values')
+        if (allocated(error)) return
+        #:endif
+
     end subroutine test_strided_1d_${ri}$    
     
     #:for rank in range(1, MAXRANK)
