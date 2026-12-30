@@ -34,6 +34,9 @@ Changes to the existing modules
   - Change in module `stdlib_system`
     - Added `set_environment_variable` and `delete_environment_variable`
       [#1187](https://github.com/fortran-lang/stdlib/issues/1187)
+  - Change in module `stdlib_specialfunctions_gamma`
+    - Fix the incomplete gamma functions for an integer `p` and a large negative
+      `x`, such as `lower_incomplete_gamma(12, -20.0)`.
 
 Changes to the existing build system
   - Added configuration and CI workflow for automating release notes generation
