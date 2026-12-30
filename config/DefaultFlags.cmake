@@ -22,8 +22,10 @@ elseif(CMAKE_Fortran_COMPILER_ID MATCHES "^Intel")
     CMAKE_Fortran_FLAGS_RELEASE_INIT
   )
   if(WIN32)
+    set(CMAKE_Fortran_FLAGS_INIT "-libs:dll")
     set(
       CMAKE_Fortran_FLAGS_DEBUG_INIT
+      "-dbglibs"
       "/stand:f18"
       "/warn:declarations,general,usage,interfaces,unused"
     )
