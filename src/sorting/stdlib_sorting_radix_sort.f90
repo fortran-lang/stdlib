@@ -346,14 +346,13 @@ contains
 ! and the `-Inf` is lesser than all negative real numbers. So the order of `Inf, -Inf` is ok.
 ! The bit representation of `NaN` may be positive or negative integers in different machine,
 ! thus if the array contains `NaN`, the result is undefined.
-        if (arri32(1) >= 0 .and. arri32(N) < 0) then
-            pos = 1
-            rev_pos = N
-            do while (arri32(rev_pos) < 0)
-                buffer(pos) = arri32(rev_pos)
-                pos = pos + 1
-                rev_pos = rev_pos - 1
-            end do
+        pos = 1
+        do rev_pos = N, 1, -1
+            if (arri32(rev_pos) >= 0) exit
+            buffer(pos) = arri32(rev_pos)
+            pos = pos + 1
+        end do
+        if (pos > 1) then
             buffer(pos:N) = arri32(1:rev_pos)
             arri32(:) = buffer(:)
         end if
@@ -441,14 +440,13 @@ contains
         end if
         call c_f_pointer(c_loc(array), arri64, [N])
         call radix_sort_u64_helper(N, arri64, buffer)
-        if (arri64(1) >= 0 .and. arri64(N) < 0) then
-            pos = 1
-            rev_pos = N
-            do while (arri64(rev_pos) < 0)
-                buffer(pos) = arri64(rev_pos)
-                pos = pos + 1
-                rev_pos = rev_pos - 1
-            end do
+        pos = 1
+        do rev_pos = N, 1, -1
+            if (arri64(rev_pos) >= 0) exit
+            buffer(pos) = arri64(rev_pos)
+            pos = pos + 1
+        end do
+        if (pos > 1) then
             buffer(pos:N) = arri64(1:rev_pos)
             arri64(:) = buffer(:)
         end if

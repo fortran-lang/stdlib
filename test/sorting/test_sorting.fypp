@@ -883,6 +883,40 @@ contains
         call test_real_radix_sort( rand_r32, "rand-real32", ltest )
         call check(error, ltest)
         if (allocated(error)) return
+
+        ! only negative numbers
+        call test_real_radix_sort( rand_r32 - 1.0, "negative-real32", ltest )
+        call check(error, ltest)
+        if (allocated(error)) return
+
+        #:for k1 in ["sp", "dp"]
+        block
+            real(${k1}$), allocatable :: x(:)
+
+            x = [-1.0_${k1}$, -3.0_${k1}$, -2.0_${k1}$]
+            call radix_sort( x )
+            call check(error, all(x == [-3.0_${k1}$, -2.0_${k1}$, -1.0_${k1}$]), &
+                "RADIX_SORT did not sort negative real(${k1}$) numbers.")
+            if (allocated(error)) return
+
+            call radix_sort( x, reverse = .true. )
+            call check(error, all(x == [-1.0_${k1}$, -2.0_${k1}$, -3.0_${k1}$]), &
+                "reverse RADIX_SORT did not sort negative real(${k1}$) numbers.")
+            if (allocated(error)) return
+
+            x = [2.0_${k1}$, -1.0_${k1}$, 0.0_${k1}$, -3.0_${k1}$]
+            call radix_sort( x )
+            call check(error, all(x == [-3.0_${k1}$, -1.0_${k1}$, 0.0_${k1}$, 2.0_${k1}$]), &
+                "RADIX_SORT did not sort real(${k1}$) numbers of both signs.")
+            if (allocated(error)) return
+
+            x = [2.0_${k1}$, 1.0_${k1}$]
+            call radix_sort( x )
+            call check(error, all(x == [1.0_${k1}$, 2.0_${k1}$]), &
+                "RADIX_SORT did not sort positive real(${k1}$) numbers.")
+            if (allocated(error)) return
+        end block
+        #:endfor
     end subroutine test_real_radix_sorts
 
     subroutine test_int_sorts(error)
