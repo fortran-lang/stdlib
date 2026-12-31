@@ -1,6 +1,10 @@
 ## Unreleased
 
 Changes to the existing modules
+  - Change in module `stdlib_linalg`
+    - Fix the Frobenius norm from `mnorm` being too small for matrices with
+      very large or very small elements, such as a 10x10 single precision
+      matrix of `1e15`. `lassq` now has the fix from Reference-LAPACK 3.12.0.
   - Change in module `stdlib_sparse`
     - Fix `spmv` for CSR and CSC matrices with `sparse_lower` or
       `sparse_upper` storage when a diagonal entry is not stored.
