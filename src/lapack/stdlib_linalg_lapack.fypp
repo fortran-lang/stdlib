@@ -17108,18 +17108,6 @@ module stdlib_linalg_lapack
           !! assumed to be non-negative.
           !! scale and sumsq must be supplied in SCALE and SUMSQ and
           !! scl and smsq are overwritten on SCALE and SUMSQ respectively.
-          !! If scale * sqrt( sumsq ) > tbig then
-          !! we require:   scale >= sqrt( TINY*EPS ) / sbig   on entry,
-          !! and if 0 < scale * sqrt( sumsq ) < tsml then
-          !! we require:   scale <= sqrt( HUGE ) / ssml       on entry,
-          !! where
-          !! tbig -- upper threshold for values whose square is representable;
-          !! sbig -- scaling constant for big numbers; \see la_constants.f90
-          !! tsml -- lower threshold for values whose square is representable;
-          !! ssml -- scaling constant for small numbers; \see la_constants.f90
-          !! and
-          !! TINY*EPS -- tiniest representable number;
-          !! HUGE     -- biggest representable number.
 #:for ik,it,ii in LINALG_INT_KINDS_TYPES
 #ifdef STDLIB_EXTERNAL_LAPACK${ii}$
                pure subroutine classq( n, x, incx, scl, sumsq )

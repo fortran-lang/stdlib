@@ -19,6 +19,7 @@ module test_linalg_mnorm
         
         #:for rk,rt,ri in RC_KINDS_TYPES
         call add_test(tests,new_unittest("test_matrix_norms_${ri}$",test_matrix_norms_${ri}$))
+        call add_test(tests,new_unittest("test_mnorm_scaling_${ri}$",test_mnorm_scaling_${ri}$))
         #:for rank in range(3, MAXRANK)
         call add_test(tests,new_unittest("test_mnorm_${ri}$_${rank}$d",test_mnorm_${ri}$_${rank}$d))
         #:endfor
@@ -59,6 +60,26 @@ module test_linalg_mnorm
 
     end subroutine test_matrix_norms_${ri}$
     
+    !> Test the Frobenius norm of matrices with very large or very small elements
+    subroutine test_mnorm_scaling_${ri}$(error)
+        type(error_type), allocatable, intent(out) :: error
+
+        integer(ilp) :: i
+        integer(ilp), parameter :: n = 10
+        real(${rk}$), parameter :: tol = 10*sqrt(epsilon(0.0_${rk}$))
+        real(${rk}$), parameter :: values(*) = [sqrt(huge(0.0_${rk}$)*epsilon(0.0_${rk}$))/2, &
+                                             sqrt(tiny(0.0_${rk}$))/2]
+        ${rt}$ :: A(n,n)
+
+        do i = 1, size(values)
+            A = values(i)
+            call check(error, abs(mnorm(A) - n*values(i)) < tol*n*values(i), &
+                       'Frobenius norm of a matrix with very large or small elements is wrong')
+            if (allocated(error)) return
+        end do
+
+    end subroutine test_mnorm_scaling_${ri}$
+
     #:for rank in range(3, MAXRANK)
     !> Test N-D norms
     subroutine test_mnorm_${ri}$_${rank}$d(error)
