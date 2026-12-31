@@ -14,6 +14,9 @@ Changes to the existing modules
       such as `9999999999999999999`.
     - Fix `to_num` for double and higher precision returning zero for numbers
       close to the smallest representable ones, such as `1e-310`.
+  - Change in module `stdlib_sorting`
+    - Fix `radix_sort` returning real arrays in reversed order when all elements
+      are negative.
   - Change in module `stdlib_linalg_iterative_solvers`
     - Fix memory leak in `stdlib_solve_pcg`, `stdlib_solve_bicgstab` and
       `stdlib_solve_gmres`: the internal preconditioner operator was not
