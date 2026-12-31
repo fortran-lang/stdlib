@@ -1,0 +1,71 @@
+name: NVIDIA HPC SDK NG beta
+
+on:
+  push:
+    branches: [nvidia-llvm-test]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: "2"
+  CTEST_PARALLEL_LEVEL: "2"
+  CTEST_TEST_TIMEOUT: "60"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install fypp
+        run: python -m pip install --upgrade fypp
+
+      - name: Setup NVIDIA HPC SDK NG beta
+        id: setup-fortran
+        uses: fortran-lang/setup-fortran@v2.0.0-beta.20
+        with:
+          compiler: nvfortran-ng
+          version: "26.11ng"
+
+      - name: Report compiler versions
+        run: |
+          nvfortran --version
+          nvc --version
+
+      - name: Configure stdlib
+        run: >-
+          cmake -Wdev -G "Unix Makefiles"
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_Fortran_COMPILER=${{ steps.setup-fortran.outputs.fc }}
+          -DCMAKE_C_COMPILER=${{ steps.setup-fortran.outputs.cc }}
+          -DCMAKE_MAXIMUM_RANK:STRING=4
+          -DCMAKE_INSTALL_PREFIX=$PWD/_dist
+          -DFIND_BLAS:BOOL=OFF
+          -DWITH_XDP:BOOL=OFF
+          -DWITH_QP:BOOL=OFF
+          -S . -B build
+
+      - name: Build stdlib and tests
+        run: cmake --build build --parallel
+
+      - name: Catch build fail
+        if: failure()
+        run: cmake --build build --verbose --parallel 1
+
+      - name: Run tests
+        run: ctest --test-dir build --parallel --output-on-failure --no-tests=error
+
+      - name: Install project
+        run: cmake --install build
