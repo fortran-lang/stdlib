@@ -1,6 +1,11 @@
 ## Unreleased
 
 Changes to the existing modules
+  - Change in module `stdlib_io_mm`
+    - Fix `save_mm` writing a non-square size for symmetric, skew-symmetric
+      and hermitian coordinate matrices given by one triangle only.
+    - `save_mm` now checks its arguments before it opens the file, and returns
+      a nonzero `iostat` for an `index` array of the wrong shape.
   - Change in module `stdlib_sparse`
     - Fix `spmv` for CSR and CSC matrices with `sparse_lower` or
       `sparse_upper` storage when a diagonal entry is not stored.

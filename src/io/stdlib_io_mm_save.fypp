@@ -251,7 +251,7 @@ contains
         !> Associated error message in case of non-zero status code
         character(len=:), allocatable, intent(out), optional :: iomsg
 
-        integer :: io, stat, i, nnz_to_write
+        integer :: io, stat, i, nrows, ncols, nnz_to_write
         character(len=:), allocatable :: msg
         character(len=:), allocatable :: field_type
         character(len=:), allocatable :: fmt_
@@ -268,6 +268,18 @@ contains
             is_pattern = .true.
         else
             is_pattern = .false.
+        end if
+
+        if (.not. is_pattern .and. size(data) /= size(index,dim=2)) then
+            call mm_fail_process(iostat=iostat, iomsg=iomsg, code=1, &
+                message="Invalid COO data size")
+            return
+        end if
+
+        if(size(index, dim=1)/=2) then
+            call mm_fail_process(iostat = iostat, iomsg = iomsg, code = 1,&
+                message = "Invalid index dimensions: first dimension must be 2")
+            return
         end if
 
         if(is_pattern) then
@@ -292,18 +304,6 @@ contains
         if (stat /= 0) then
             call mm_fail_process(iostat = iostat, iomsg = iomsg, code = stat,&
                 message = "Could not create file: " // filename)
-            return
-        end if
-
-        if (.not. is_pattern .and. size(data) /= size(index,dim=2)) then
-            call mm_fail_process(iostat=iostat, iomsg=iomsg, code=1, &
-                message="Invalid COO data size")
-            return
-        end if
-
-        if(size(index, dim=1)/=2) then
-            call mm_fail_process(iostat = iostat, iomsg = iomsg, code = stat,&
-                message = "Invalid index dimensions: first dimension must be 2")
             return
         end if
 
@@ -342,8 +342,15 @@ contains
                                     nnz=nnz_to_write, comment=comment, iostat=stat, iomsg=msg)
                 exit catch
             end if
+            nrows = maxval(index(1,:))
+            ncols = maxval(index(2,:))
+            ! Symmetric matrices are square, also if only one triangle is given
+            if(symmetry_ /= MM_GENERAL) then
+                nrows = max(nrows, ncols)
+                ncols = nrows
+            end if
             call write_mm_header(io, MM_COORDINATE, field_type, symmetry_, &
-                                maxval(index(1,:)), maxval(index(2,:)),&
+                                nrows, ncols,&
                                 nnz=nnz_to_write, comment=comment, iostat=stat, iomsg=msg)
             if (stat /= 0) exit catch
 
