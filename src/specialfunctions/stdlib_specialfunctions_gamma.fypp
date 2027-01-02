@@ -816,7 +816,7 @@ contains
 
             do
 
-                c = d * (d - one) / (a * a)
+                c = c * d * (d - one) / (a * a)
                 d = d - 2
                 y = c * ( a - d)
                 b = b + y

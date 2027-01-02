@@ -281,6 +281,19 @@ contains
               //"x(kind=${k2}$) failed", thr = tol_${k2}$, rel = .true.)
 
         end do
+        if (allocated(error)) return
+
+        ! p smaller than 5*(sqrt(-x) - 1)
+        call check(error, lower_incomplete_gamma(12_${k1}$, -20.0_${k2}$),     &
+          6.334790965494485622100887551997227e+22_${k2}$, "Lower incomplete gamma function with"  &
+          //" p(kind=${k1}$) and x(kind=${k2}$) failed for p = 12, x = -20",   &
+          thr = tol_${k2}$, rel = .true.)
+        if (allocated(error)) return
+
+        call check(error, lower_incomplete_gamma(9_${k1}$, -30.0_${k2}$),      &
+          -5.503486691383878616109435641531965e+24_${k2}$, "Lower incomplete gamma function with"  &
+          //" p(kind=${k1}$) and x(kind=${k2}$) failed for p = 9, x = -30",    &
+          thr = tol_${k2}$, rel = .true.)
 
     end subroutine test_lincgamma_${t1[0]}$${k1}$${k2}$
 
