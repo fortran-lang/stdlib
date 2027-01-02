@@ -443,7 +443,7 @@ contains
     pure function slice_char(string, first, last, stride) result(sliced_string)
         character(len=*), intent(in) :: string
         integer, intent(in), optional :: first, last, stride
-        integer :: first_index, last_index, stride_vector, strides_taken, length_string, i, j
+        integer :: first_index, last_index, stride_vector, length_slice, length_string, i, j
         character(len=:), allocatable :: sliced_string
         length_string = len(string)
 
@@ -482,8 +482,11 @@ contains
             last_index = max(last_index, 1)
         end if
         
-        strides_taken = floor( real(last_index - first_index)/real(stride_vector) )
-        allocate(character(len=max(0, strides_taken + 1)) :: sliced_string)
+        length_slice = 0
+        if (merge(first_index <= last_index, first_index >= last_index, stride_vector > 0)) then
+            length_slice = (last_index - first_index)/stride_vector + 1
+        end if
+        allocate(character(len=length_slice) :: sliced_string)
         
         j = 1
         do i = first_index, last_index, stride_vector
