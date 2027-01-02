@@ -25,6 +25,7 @@ contains
             new_unittest("reverse_string", test_reverse_string), &
             new_unittest("slice_string", test_slice_string), &
             new_unittest("slice_gen", test_slice_gen), &
+            new_unittest("slice_long", test_slice_long), &
             new_unittest("find", test_find), &
             new_unittest("replace_all", test_replace_all), &
             new_unittest("padl", test_padl), &
@@ -341,6 +342,24 @@ contains
             end do
         end do
     end subroutine test_slice_gen
+
+    !> The length of a slice can be larger than the integers a real(sp) represents
+    subroutine test_slice_long(error)
+        !> Error handling
+        type(error_type), allocatable, intent(out) :: error
+
+        integer, parameter :: n = 2**24 + 2
+        character(len=:), allocatable :: string
+
+        string = repeat("a", n - 1) // "b"
+
+        call check(error, len(slice(string)), n, "slice, long string: wrong length")
+        if (allocated(error)) return
+        call check(error, len(slice(string, stride=-1)), n, &
+            "slice, long string: wrong length with stride=-1")
+        if (allocated(error)) return
+        call check(error, slice(string, first=n) == "b", "slice, long string: wrong last character")
+    end subroutine test_slice_long
 
     subroutine check_slicer(error, string, first, last, stride)
         !> Error handling
