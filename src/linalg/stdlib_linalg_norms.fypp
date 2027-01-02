@@ -216,7 +216,12 @@ submodule(stdlib_linalg) stdlib_linalg_norms
         
         select case(norm_request)
             case(NORM_ONE)
+                #:if rt.startswith('complex')
+                ! The default BLAS asum uses |Re(.)|+|Im(.)|. Do not use it.
+                nrm = sum( abs(a) )
+                #:else
                 nrm = asum(sze,a,incx=1_ilp)
+                #:endif
             case(NORM_TWO)            
                 nrm = nrm2(sze,a,incx=1_ilp)
             case(NORM_INF)
